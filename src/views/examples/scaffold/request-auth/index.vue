@@ -11,7 +11,7 @@
         type="error"
         show-icon
         class="mb-lg"
-        :message="$t('examples.scaffold.requestAuth.refreshFailedAlert')"
+        :title="$t('examples.scaffold.requestAuth.refreshFailedAlert')"
         :description="$t('examples.scaffold.requestAuth.refreshFailedDesc')"
       />
 

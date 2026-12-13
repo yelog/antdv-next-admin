@@ -1,4 +1,4 @@
-import type { ProFormOption } from '@/types/pro';
+import type { ProFormItem, ProFormOption } from '@/types/pro';
 
 export interface ProFormTreeSelectNode {
   title: string;
@@ -34,6 +34,39 @@ export function localFilterTreeNode(
   return [node.label, node.title, node.value]
     .filter((item) => item != null)
     .some((item) => String(item).toLowerCase().includes(keyword));
+}
+
+export function getSelectBindings(
+  item: ProFormItem,
+  onRemoteSearch?: (keyword: string) => void,
+): Record<string, unknown> {
+  const {
+    showSearch = item.searchable !== false,
+    filterOption,
+    filterTreeNode,
+    onSearch,
+    ...rest
+  } = item.props ?? {};
+  if (!showSearch) return { ...rest, showSearch: false };
+
+  const tree = item.type === 'treeSelect';
+  const search: Record<string, unknown> = {
+    ...(tree
+      ? { filterTreeNode: filterTreeNode ?? localFilterTreeNode }
+      : { filterOption: filterOption ?? localFilterOption }),
+    ...(typeof showSearch === 'object' ? showSearch : {}),
+  };
+  const callback = search.onSearch ?? onSearch;
+  if (onRemoteSearch) {
+    search[tree ? 'filterTreeNode' : 'filterOption'] = false;
+    search.onSearch = (keyword: string) => {
+      onRemoteSearch(keyword);
+      if (typeof callback === 'function') callback(keyword);
+    };
+  } else if (typeof callback === 'function') {
+    search.onSearch = callback;
+  }
+  return { ...rest, showSearch: search };
 }
 
 export function toTreeSelectData(options: ProFormOption[]): ProFormTreeSelectNode[] {

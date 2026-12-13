@@ -125,7 +125,7 @@
                   :min="api.getFieldConfigByPath(path, key)?.min"
                   :max="api.getFieldConfigByPath(path, key)?.max"
                   :disabled="api.isFieldDisabledByPath(path, key)"
-                  :readonly="api.isFieldReadonlyByPath(path, key)"
+                  :read-only="api.isFieldReadonlyByPath(path, key)"
                 />
               </template>
 

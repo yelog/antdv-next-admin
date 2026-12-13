@@ -23,9 +23,10 @@
             />
           </div>
           <a-color-picker
-            v-model:value="customColor"
+            :value="settingsStore.primaryColorHex"
+            value-format="hex"
             :presets="colorPresets"
-            @change="handleCustomColorChange"
+            @update:value="settingsStore.setCustomPrimaryColor"
           >
             <div
               :class="[
@@ -123,7 +124,7 @@ import type { PrimaryColor } from '@/types/layout';
 
 import { CheckOutlined } from '@antdv-next/icons';
 import { App } from 'antdv-next';
-import { computed, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 
 import { $t } from '@/locales';
 import { useLayoutStore } from '@/stores/layout';
@@ -133,7 +134,6 @@ const visible = defineModel<boolean>('open', { default: false });
 const settingsStore = useSettingsStore();
 const layoutStore = useLayoutStore();
 const { modal } = App.useApp();
-const customColor = ref(settingsStore.customPrimaryColor || '#1890ff');
 
 const PRESET_COLORS: Array<{ value: PrimaryColor; hex: string }> = [
   { value: 'blue', hex: '#1890ff' },
@@ -161,11 +161,6 @@ const pageAnimationOptions = computed(() => [
   { label: $t('settings.zoomBig'), value: 'zoom-big' },
   { label: $t('settings.none'), value: 'none' },
 ]);
-
-const handleCustomColorChange = (value: string | { toHexString: () => string }) => {
-  const hex = typeof value === 'string' ? value : value.toHexString();
-  settingsStore.setCustomPrimaryColor(hex);
-};
 
 // Watch store changes and save to localStorage
 watch(
@@ -210,7 +205,6 @@ const handleReset = () => {
       settingsStore.resetSettings();
       layoutStore.setAiEntryVisible(true);
       layoutStore.setAiCollabEnabled(false);
-      customColor.value = '#1890ff';
     },
   });
 };

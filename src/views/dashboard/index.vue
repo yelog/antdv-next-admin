@@ -66,9 +66,7 @@
             </span>
             <div class="event-label">
               <strong
-                >{{
-                  te(`log.modules.${log.module}`) ? t(`log.modules.${log.module}`) : log.module
-                }}
+                >{{ te(`log.modules.${log.module}`) ? t(`log.modules.${log.module}`) : log.module }}
                 · {{ t(`log.actionTypes.${log.action}`) }}</strong
               >
               <small>{{ log.username }} · {{ t(`log.${log.status}`) }}</small>

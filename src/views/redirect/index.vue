@@ -8,13 +8,14 @@ import { useRouter } from 'vue-router';
 
 const router = useRouter();
 const { currentRoute, replace } = router;
-const { params, query } = unref(currentRoute);
+const { params, query, hash } = unref(currentRoute);
 const { path } = params;
 
-const _path = Array.isArray(path) ? path.join('/') : path;
+const targetPath = Array.isArray(path) ? path.join('/') : path;
 
 replace({
-  path: '/' + _path,
+  path: '/' + targetPath,
   query,
+  hash,
 });
 </script>

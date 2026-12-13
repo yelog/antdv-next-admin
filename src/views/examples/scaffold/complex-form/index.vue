@@ -86,7 +86,7 @@
               }}</a-button>
             </div>
 
-            <a-alert v-if="ruleError" class="mt-md" type="error" show-icon :message="ruleError" />
+            <a-alert v-if="ruleError" class="mt-md" type="error" show-icon :title="ruleError" />
           </template>
 
           <template #step-2>

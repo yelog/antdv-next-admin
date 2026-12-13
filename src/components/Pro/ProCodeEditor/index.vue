@@ -19,14 +19,14 @@
             @change="handleLanguageChange"
           />
           <a-button
-            v-if="language === 'json' && !readonly"
+            v-if="language === 'json' && editable"
             size="small"
             @click="formatJson"
           >
             {{ $t("codeEditor.format") }}
           </a-button>
           <a-button
-            v-if="language === 'json' && !readonly"
+            v-if="language === 'json' && editable"
             size="small"
             @click="minifyJson"
           >
@@ -43,9 +43,9 @@
         :model-value="modelValue"
         :style="editorStyle"
         :placeholder="placeholder"
-        :disabled="disabled"
+        :disabled="!editable"
         :extensions="extensions"
-        @update="handleUpdate"
+        @change="handleUpdate"
         @focus="handleFocus"
         @blur="handleBlur"
       />
@@ -205,6 +205,7 @@ const emit = defineEmits<{
 }>();
 
 const themeStore = useThemeStore();
+const editable = computed(() => !props.readonly && !props.disabled);
 const emitLanguage = ref<SupportedLanguage>(props.language);
 
 const languageOptions: Array<{ label: string; value: SupportedLanguage }> = [
@@ -361,11 +362,8 @@ const baseExtensions = computed<Extension[]>(() => {
 
 const extensions = computed(() => baseExtensions.value);
 
-function handleUpdate(viewUpdate: {
-  state: { doc: { toString: () => string } };
-}) {
-  if (props.readonly || props.disabled) return;
-  const value = viewUpdate.state.doc.toString();
+function handleUpdate(value: string) {
+  if (!editable.value || value === props.modelValue) return;
   emit("update:modelValue", value);
   emit("change", value);
 }
@@ -375,12 +373,11 @@ function handleFocus() {
 }
 
 function handleBlur() {
-  if (props.formatOnBlur && emitLanguage.value === "json" && props.modelValue) {
+  if (editable.value && props.formatOnBlur && emitLanguage.value === "json" && props.modelValue) {
     try {
       const parsed = JSON.parse(props.modelValue);
       const formatted = JSON.stringify(parsed, null, 2);
-      emit("update:modelValue", formatted);
-      emit("change", formatted);
+      handleUpdate(formatted);
     } catch (error) {
       console.warn("JSON format on blur failed:", error);
     }
@@ -398,8 +395,7 @@ function formatJson() {
   try {
     const parsed = JSON.parse(props.modelValue);
     const formatted = JSON.stringify(parsed, null, 2);
-    emit("update:modelValue", formatted);
-    emit("change", formatted);
+    handleUpdate(formatted);
     message.success($t("codeEditor.formatSuccess"));
   } catch (error) {
     console.warn("JSON format failed:", error);
@@ -412,8 +408,7 @@ function minifyJson() {
   try {
     const parsed = JSON.parse(props.modelValue);
     const minified = JSON.stringify(parsed);
-    emit("update:modelValue", minified);
-    emit("change", minified);
+    handleUpdate(minified);
     message.success($t("codeEditor.minifySuccess"));
   } catch (error) {
     console.warn("JSON minify failed:", error);

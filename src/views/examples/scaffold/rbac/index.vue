@@ -78,7 +78,7 @@
           class="mt-md"
           type="info"
           show-icon
-          :message="$t('examples.scaffold.rbac.buttonPermissionHint')"
+          :title="$t('examples.scaffold.rbac.buttonPermissionHint')"
         />
       </div>
 
@@ -136,7 +136,7 @@
           class="mt-md"
           :type="apiResult.type"
           show-icon
-          :message="apiResult.message"
+          :title="apiResult.message"
         />
       </div>
     </div>

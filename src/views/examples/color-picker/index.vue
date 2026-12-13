@@ -9,7 +9,7 @@
           <div class="demo-section">
             <h4>{{ $t('exampleColorPicker.basicUsage') }}</h4>
             <a-space :size="16">
-              <a-color-picker v-model:value="basicColor" />
+              <a-color-picker v-model:value="basicColor" value-format="hex" />
               <span class="color-value">{{ basicColor }}</span>
             </a-space>
           </div>
@@ -19,15 +19,15 @@
             <a-space :size="16">
               <div class="size-item">
                 <span>small:</span>
-                <a-color-picker v-model:value="sizeColor" size="small" />
+                <a-color-picker v-model:value="sizeColor" value-format="hex" size="small" />
               </div>
               <div class="size-item">
                 <span>default:</span>
-                <a-color-picker v-model:value="sizeColor" />
+                <a-color-picker v-model:value="sizeColor" value-format="hex" />
               </div>
               <div class="size-item">
                 <span>large:</span>
-                <a-color-picker v-model:value="sizeColor" size="large" />
+                <a-color-picker v-model:value="sizeColor" value-format="hex" size="large" />
               </div>
             </a-space>
           </div>
@@ -36,7 +36,7 @@
         <a-tab-pane key="preset" :tab="$t('exampleColorPicker.presetTab')">
           <div class="demo-section">
             <h4>{{ $t('exampleColorPicker.presetColors') }}</h4>
-            <a-color-picker v-model:value="presetColor" :presets="presetColors" />
+            <a-color-picker v-model:value="presetColor" value-format="hex" :presets="presetColors" />
             <p class="value-preview">{{ $t('exampleColorPicker.currentColor') }}: {{ presetColor }}</p>
           </div>
         </a-tab-pane>
@@ -44,21 +44,21 @@
         <a-tab-pane key="format" :tab="$t('exampleColorPicker.formatTab')">
           <div class="demo-section">
             <h4>{{ $t('exampleColorPicker.formatSupport') }}</h4>
-            <a-space direction="vertical" :size="16">
+            <a-space orientation="vertical" :size="16">
               <div class="format-item">
                 <span>HEX:</span>
-                <a-color-picker v-model:value="hexColor" format="hex" />
+                <a-color-picker v-model:value="hexColor" value-format="hex" format="hex" />
                 <span class="color-value">{{ hexColor }}</span>
               </div>
               <div class="format-item">
                 <span>RGB:</span>
-                <a-color-picker v-model:value="rgbColor" format="rgb" />
+                <a-color-picker v-model:value="rgbColor" value-format="rgb" format="rgb" />
                 <span class="color-value">{{ rgbColor }}</span>
               </div>
               <div class="format-item">
-                <span>HSL:</span>
-                <a-color-picker v-model:value="hslColor" format="hsl" />
-                <span class="color-value">{{ hslColor }}</span>
+                <span>HSB:</span>
+                <a-color-picker v-model:value="hsbColor" value-format="hsb" format="hsb" />
+                <span class="color-value">{{ hsbColor }}</span>
               </div>
             </a-space>
           </div>
@@ -67,13 +67,13 @@
         <a-tab-pane key="alpha" :tab="$t('exampleColorPicker.alphaTab')">
           <div class="demo-section">
             <h4>{{ $t('exampleColorPicker.withAlpha') }}</h4>
-            <a-color-picker v-model:value="alphaColor" show-alpha />
+            <a-color-picker v-model:value="alphaColor" value-format="rgb" />
             <p class="value-preview">{{ $t('exampleColorPicker.currentColor') }}: {{ alphaColor }}</p>
           </div>
 
           <div class="demo-section">
             <h4>{{ $t('exampleColorPicker.withoutAlpha') }}</h4>
-            <a-color-picker v-model:value="noAlphaColor" />
+            <a-color-picker v-model:value="noAlphaColor" value-format="hex" disabled-alpha />
             <p class="value-preview">{{ $t('exampleColorPicker.currentColor') }}: {{ noAlphaColor }}</p>
           </div>
         </a-tab-pane>
@@ -104,7 +104,7 @@
                   <CheckOutlined v-if="selectedTheme === color.value" />
                 </div>
               </div>
-              <a-color-picker v-model:value="customTheme" class="custom-picker" />
+              <a-color-picker v-model:value="selectedTheme" value-format="hex" class="custom-picker" />
             </div>
           </div>
 
@@ -133,7 +133,7 @@
           <a-input v-model:value="newTag.label" />
         </a-form-item>
         <a-form-item :label="$t('exampleColorPicker.tagColor')">
-          <a-color-picker v-model:value="newTag.color" show-alpha />
+          <a-color-picker v-model:value="newTag.color" value-format="rgb" />
         </a-form-item>
       </a-form>
     </a-modal>
@@ -187,7 +187,7 @@ const presetColors = [
 
 const hexColor = ref('#1677ff')
 const rgbColor = ref('rgb(22, 119, 255)')
-const hslColor = ref('hsl(210, 100%, 54%)')
+const hsbColor = ref('hsb(215, 91%, 100%)')
 
 const alphaColor = ref('rgba(22, 119, 255, 0.6)')
 const noAlphaColor = ref('#1677ff')
@@ -195,7 +195,6 @@ const noAlphaColor = ref('#1677ff')
 const disabledColor = ref('#1677ff')
 
 const selectedTheme = ref('#1677ff')
-const customTheme = ref('#1677ff')
 const themeColors = [
   { name: 'Blue', value: '#1677ff' },
   { name: 'Green', value: '#52c41a' },

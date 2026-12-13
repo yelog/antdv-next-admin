@@ -28,9 +28,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install rolldown native bindings
-        run: pnpm add @rolldown/binding-linux-x64-gnu -D
-
       - name: Type check
         run: pnpm run type-check
 

@@ -4,8 +4,8 @@
     trigger="click"
     placement="bottomRight"
     :arrow="false"
-    :overlay-style="{ paddingTop: '8px' }"
-    overlay-class-name="notification-popover-overlay"
+    :styles="{ root: { paddingTop: '8px' }, container: { padding: 0, borderRadius: '12px' } }"
+    :classes="{ root: 'notification-popover-overlay', container: 'notification-popover-container' }"
   >
     <a-badge :dot="notificationStore.unreadCount > 0" :offset="[-5, 5]">
       <a-button type="text" class="header-action">
@@ -509,26 +509,17 @@ const handleViewAll = () => {
 </style>
 
 <style lang="scss">
-.notification-popover-overlay {
-  .ant-popover-inner {
-    border-radius: 12px;
-    border: 1px solid var(--color-border-secondary);
-    box-shadow:
-      0 28px 72px rgba(15, 23, 42, 0.18),
-      0 6px 18px rgba(15, 23, 42, 0.08);
-    overflow: hidden;
-  }
-
-  .ant-popover-inner-content {
-    padding: 0;
-  }
+.notification-popover-overlay .notification-popover-container {
+  border: 1px solid var(--color-border-secondary);
+  box-shadow:
+    0 28px 72px rgba(15, 23, 42, 0.18),
+    0 6px 18px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
 }
 
-:root.dark .notification-popover-overlay {
-  .ant-popover-inner {
-    box-shadow:
-      0 28px 72px rgba(0, 0, 0, 0.4),
-      0 6px 18px rgba(0, 0, 0, 0.2);
-  }
+:root.dark .notification-popover-container {
+  box-shadow:
+    0 28px 72px rgba(0, 0, 0, 0.4),
+    0 6px 18px rgba(0, 0, 0, 0.2);
 }
 </style>

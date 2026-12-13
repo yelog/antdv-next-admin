@@ -59,7 +59,7 @@
         class="mb-lg"
         type="info"
         show-icon
-        :message="$t('examples.scaffold.importExport.importHint')"
+        :title="$t('examples.scaffold.importExport.importHint')"
       />
 
       <ProTable

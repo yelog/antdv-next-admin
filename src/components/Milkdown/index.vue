@@ -5,7 +5,15 @@
 </template>
 
 <script setup lang="ts">
-import { Editor, rootCtx, defaultValueCtx, editorViewOptionsCtx } from '@milkdown/core';
+import {
+  Editor,
+  defaultValueCtx,
+  editorViewCtx,
+  editorViewOptionsCtx,
+  parserCtx,
+  rootCtx,
+  transactionOriginMeta,
+} from '@milkdown/core';
 import { clipboard } from '@milkdown/plugin-clipboard';
 import { history } from '@milkdown/plugin-history';
 import { listener, listenerCtx } from '@milkdown/plugin-listener';
@@ -13,7 +21,7 @@ import { prism } from '@milkdown/plugin-prism';
 import { commonmark } from '@milkdown/preset-commonmark';
 import { gfm } from '@milkdown/preset-gfm';
 import { nord } from '@milkdown/theme-nord';
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { ref, shallowRef, onMounted, onUnmounted, watch } from 'vue';
 
 interface Props {
   modelValue?: string;
@@ -35,7 +43,8 @@ const emit = defineEmits<{
 }>();
 
 const editorRef = ref<HTMLElement>();
-const editorInstance = ref<Editor>();
+const editorInstance = shallowRef<Editor>();
+let currentMarkdown = props.modelValue;
 const isDark = ref(false);
 
 // 检测暗色主题
@@ -44,13 +53,14 @@ const checkDarkTheme = () => {
 };
 
 onMounted(async () => {
-  if (!editorRef.value) return;
+  const root = editorRef.value;
+  if (!root) return;
 
   checkDarkTheme();
 
-  const editor = await Editor.make().config((ctx) => {
-    ctx.set(rootCtx, editorRef.value);
-    ctx.set(defaultValueCtx, props.modelValue);
+  const editor = Editor.make().config((ctx) => {
+    ctx.set(rootCtx, root);
+    ctx.set(defaultValueCtx, currentMarkdown);
 
     // 配置编辑器视图
     ctx.update(editorViewOptionsCtx, (prev) => ({
@@ -59,27 +69,26 @@ onMounted(async () => {
     }));
 
     // 监听内容变化
-    ctx.get(listenerCtx).markdownUpdated((_editorCtx, markdown, prevMarkdown) => {
-      if (markdown !== prevMarkdown) {
-        emit('update:modelValue', markdown);
-        emit('change', markdown);
-      }
+    ctx.get(listenerCtx).markdownUpdated((_ctx, markdown, previous, { origins }) => {
+      if (origins.includes('modelValue') || markdown === previous) return;
+      currentMarkdown = markdown;
+      emit('update:modelValue', markdown);
+      emit('change', markdown);
     });
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const editorWithPlugins = (editor as any)
-    .use(nord)
+  await editor
+    .config(nord)
     .use(commonmark)
     .use(gfm)
     .use(history)
     .use(clipboard)
     .use(listener)
-    .use(prism);
+    .use(prism)
+    .create();
 
-  const finalEditor = await editorWithPlugins.create();
-
-  editorInstance.value = finalEditor as Editor;
+  if (editorRef.value) editorInstance.value = editor;
+  else await editor.destroy();
 });
 
 onUnmounted(() => {
@@ -87,38 +96,27 @@ onUnmounted(() => {
 });
 
 // 监听外部值变化
-watch(
-  () => props.modelValue,
-  (newValue) => {
-    if (
-      editorInstance.value &&
-      newValue !==
-        editorInstance.value.action((ctx) => {
-          return ctx.get(defaultValueCtx);
-        })
-    ) {
-      editorInstance.value.action((ctx) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const view = (ctx as any).editorView;
-        if (view) {
-          const state = view.state;
-          const tr = state.tr.replaceWith(0, state.doc.content.size, state.schema.text(newValue));
-          view.dispatch(tr);
-        }
-      });
-    }
-  },
-);
+watch([editorInstance, () => props.modelValue], ([editor, markdown]) => {
+  if (!editor || markdown === currentMarkdown) return;
+  editor.action((ctx) => {
+    const view = ctx.get(editorViewCtx);
+    const doc = ctx.get(parserCtx)(markdown);
+    currentMarkdown = markdown;
+    if (view.state.doc.eq(doc)) return;
+
+    const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, doc.content);
+    view.dispatch(tr.setMeta(transactionOriginMeta, 'modelValue'));
+    // 立即处理外部赋值，避免防抖把下一次键入也当作外部更新。
+    ctx.get(listenerCtx).flush();
+  });
+});
 
 // 监听只读状态
 watch(
   () => props.readonly,
   (readonly) => {
     editorInstance.value?.action((ctx) => {
-      ctx.update(editorViewOptionsCtx, (prev) => ({
-        ...prev,
-        editable: () => !readonly,
-      }));
+      ctx.get(editorViewCtx).setProps({ editable: () => !readonly });
     });
   },
 );
@@ -162,6 +160,7 @@ watch(
     .editor {
       min-height: inherit;
       outline: none;
+      white-space: pre-wrap;
     }
 
     // 段落

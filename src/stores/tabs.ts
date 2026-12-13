@@ -177,7 +177,7 @@ export const useTabsStore = defineStore('tabs', () => {
 
       // 2. Navigate to redirect page
       // This will unmount the current component and mount the Redirect component
-      await router.replace('/redirect' + path);
+      await router.replace('/redirect' + tab.fullPath);
 
       // 3. Restore cache state
       // The Redirect component will immediately navigate back to the original path.

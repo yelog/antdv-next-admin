@@ -56,14 +56,11 @@
         </template>
 
         <template v-else-if="state === 'success'">
-          <a-list size="small" bordered :data-source="records">
-            <template #renderItem="{ item }">
-              <a-list-item>
-                <strong>{{ item.name }}</strong>
-                <span class="text-secondary">{{ item.value }}</span>
-              </a-list-item>
-            </template>
-          </a-list>
+          <a-descriptions size="small" bordered :column="1">
+            <a-descriptions-item v-for="item in records" :key="item.name" :label="item.name">
+              {{ item.value }}
+            </a-descriptions-item>
+          </a-descriptions>
         </template>
 
         <template v-else>

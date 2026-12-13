@@ -18,12 +18,12 @@
         </a-button>
       </div>
       <div aria-live="polite">
-        <a-alert v-if="failed" type="error" show-icon :message="t('log.intent.unavailable')" />
+        <a-alert v-if="failed" type="error" show-icon :title="t('log.intent.unavailable')" />
         <a-alert
           v-else-if="result && !result.filters"
           type="info"
           show-icon
-          :message="t('log.intent.clarify')"
+          :title="t('log.intent.clarify')"
         />
         <template v-if="result">
           <p class="result-source">

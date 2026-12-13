@@ -6,7 +6,6 @@
       v-model:value="modelValue"
       :placeholder="resolveInputPlaceholder()"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Password -->
@@ -15,7 +14,6 @@
       v-model:value="modelValue"
       :placeholder="resolveInputPlaceholder()"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Textarea -->
@@ -25,7 +23,6 @@
       :placeholder="resolveInputPlaceholder()"
       :rows="4"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Number -->
@@ -35,7 +32,6 @@
       :placeholder="resolveInputPlaceholder()"
       style="width: 100%"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Select -->
@@ -44,12 +40,8 @@
       v-model:value="modelValue"
       :placeholder="resolveSelectPlaceholder()"
       :options="displayedOptions"
-      :show-search="resolveShowSearch()"
-      :filter-option="resolveFilterOption()"
       :loading="remoteLoading"
-      v-bind="item.props"
-      @search="handleSearch"
-      @update:value="handleChange"
+      v-bind="selectBindings"
     />
 
     <!-- Radio -->
@@ -58,7 +50,6 @@
       v-model:value="modelValue"
       :options="resolvedOptions"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Checkbox -->
@@ -67,16 +58,10 @@
       v-model:value="modelValue"
       :options="resolvedOptions"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Switch -->
-    <a-switch
-      v-else-if="item.type === 'switch'"
-      v-model:checked="modelValue"
-      v-bind="item.props"
-      @update:checked="handleChange"
-    />
+    <a-switch v-else-if="item.type === 'switch'" v-model:checked="modelValue" v-bind="item.props" />
 
     <!-- Date Picker -->
     <a-date-picker
@@ -85,7 +70,6 @@
       :placeholder="resolveSelectPlaceholder()"
       style="width: 100%"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Time Picker -->
@@ -95,7 +79,6 @@
       :placeholder="resolveSelectPlaceholder()"
       style="width: 100%"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Date Range -->
@@ -104,53 +87,39 @@
       v-model:value="modelValue"
       style="width: 100%"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Upload -->
     <ProUpload
       v-else-if="item.type === 'upload'"
-      :value="modelValue"
+      v-model:value="modelValue"
       mode="button"
       :button-text="item.placeholder"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Image Upload -->
     <ProUpload
       v-else-if="item.type === 'imageUpload'"
-      :value="modelValue"
+      v-model:value="modelValue"
       mode="image"
       :button-text="item.placeholder"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Avatar Upload -->
     <ProUpload
       v-else-if="item.type === 'avatarUpload'"
-      :value="modelValue"
+      v-model:value="modelValue"
       mode="avatar"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Slider -->
-    <a-slider
-      v-else-if="item.type === 'slider'"
-      v-model:value="modelValue"
-      v-bind="item.props"
-      @update:value="handleChange"
-    />
+    <a-slider v-else-if="item.type === 'slider'" v-model:value="modelValue" v-bind="item.props" />
 
     <!-- Rate -->
-    <a-rate
-      v-else-if="item.type === 'rate'"
-      v-model:value="modelValue"
-      v-bind="item.props"
-      @update:value="handleChange"
-    />
+    <a-rate v-else-if="item.type === 'rate'" v-model:value="modelValue" v-bind="item.props" />
 
     <!-- Cascader -->
     <a-cascader
@@ -160,7 +129,6 @@
       :options="resolvedOptions"
       style="width: 100%"
       v-bind="item.props"
-      @update:value="handleChange"
     />
 
     <!-- Tree Select -->
@@ -169,14 +137,10 @@
       v-model:value="modelValue"
       :placeholder="resolveSelectPlaceholder()"
       :tree-data="treeSelectData"
-      :show-search="treeSelectShowSearch"
-      :filter-tree-node="treeSelectFilterTreeNode"
       :tree-expanded-keys="isRemoteSearch ? remoteTreeExpandedKeys : undefined"
       :loading="remoteLoading"
       style="width: 100%"
-      v-bind="item.props"
-      @search="handleSearch"
-      @update:value="handleChange"
+      v-bind="selectBindings"
     />
 
     <!-- Custom -->
@@ -184,8 +148,7 @@
       v-else-if="item.type === 'custom' && item.render"
       :is="item.render"
       v-bind="item.props"
-      v-model:value="modelValue"
-      @update:value="handleChange"
+      v-model:[customValueProp]="modelValue"
     />
 
     <!-- Default -->
@@ -194,7 +157,6 @@
       v-model:value="modelValue"
       :placeholder="resolveInputPlaceholder()"
       v-bind="item.props"
-      @update:value="handleChange"
     />
   </div>
 </template>
@@ -209,12 +171,7 @@ import { ref, watch, computed } from 'vue';
 import { $t } from '@/locales';
 
 import ProUpload from '../ProUpload/index.vue';
-import {
-  createRemoteOptionsController,
-  localFilterOption,
-  localFilterTreeNode,
-  toTreeSelectData,
-} from './selectSearch';
+import { createRemoteOptionsController, getSelectBindings, toTreeSelectData } from './selectSearch';
 
 interface Props {
   value?: unknown;
@@ -225,9 +182,19 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   formData: () => ({}),
 });
-const emit = defineEmits(['update:value', 'change']);
+const emit = defineEmits<{
+  'update:value': [value: unknown];
+  change: [value: unknown];
+}>();
 
-const modelValue = ref(props.value ?? props.item.initialValue);
+const customValueProp = computed(() => props.item.valuePropName || 'value');
+const modelValue = computed({
+  get: () => props.value,
+  set(value: unknown) {
+    emit('update:value', value);
+    emit('change', value);
+  },
+});
 
 const resolvedOptions = computed(() => {
   if (typeof props.item.options === 'function') {
@@ -249,39 +216,12 @@ const isRemoteSearch = computed(() => {
   return props.item.searchMode === 'remote' && typeof props.item.remoteSearch === 'function';
 });
 
-const resolveShowSearch = () => {
-  if (props.item.props && 'showSearch' in props.item.props) {
-    return props.item.props.showSearch;
-  }
-  return props.item.searchable !== false;
-};
-
-const resolveFilterOption = () => {
-  if (isRemoteSearch.value) return false;
-  if (props.item.props && 'filterOption' in props.item.props) {
-    return props.item.props.filterOption;
-  }
-  return localFilterOption;
-};
-
-const resolveFilterTreeNode = () => {
-  if (isRemoteSearch.value) return false;
-  if (props.item.props && 'filterTreeNode' in props.item.props) {
-    return props.item.props.filterTreeNode;
-  }
-  return localFilterTreeNode;
-};
+const selectBindings = computed(() =>
+  getSelectBindings(props.item, isRemoteSearch.value ? handleSearch : undefined),
+);
 
 const treeSelectData = computed(() => {
   return toTreeSelectData(displayedOptions.value) as unknown as TreeSelectProps['treeData'];
-});
-
-const treeSelectShowSearch = computed(() => {
-  return resolveShowSearch() as TreeSelectProps['showSearch'];
-});
-
-const treeSelectFilterTreeNode = computed(() => {
-  return resolveFilterTreeNode() as TreeSelectProps['filterTreeNode'];
 });
 
 const handleSearch = async (keyword: string) => {
@@ -302,32 +242,12 @@ const handleSearch = async (keyword: string) => {
   }
 };
 
-watch(
-  () => props.value,
-  (val) => {
-    modelValue.value = val;
-  },
-);
-
-watch(modelValue, (val) => {
-  emit('update:value', val);
-  emit('change', val);
+watch([() => props.item.name, () => props.item.searchMode, () => props.item.remoteSearch], () => {
+  remoteSearchController.reset();
+  remoteOptions.value = null;
+  remoteLoading.value = false;
+  remoteTreeExpandedKeys.value = [];
 });
-
-watch(
-  () => [props.item.name, props.item.searchMode, props.item.remoteSearch],
-  () => {
-    remoteSearchController.reset();
-    remoteOptions.value = null;
-    remoteLoading.value = false;
-    remoteTreeExpandedKeys.value = [];
-  },
-);
-
-const handleChange = (value: unknown) => {
-  emit('update:value', value);
-  emit('change', value);
-};
 
 const resolveLabel = () => {
   return String(props.item.label ?? '');

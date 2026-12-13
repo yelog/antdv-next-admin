@@ -8,7 +8,7 @@
         class="mb-lg"
         type="info"
         show-icon
-        :message="$t('examples.scaffold.advancedFilter.tips')"
+        :title="$t('examples.scaffold.advancedFilter.tips')"
       />
 
       <div class="toolbar">

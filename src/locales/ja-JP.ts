@@ -1164,7 +1164,7 @@ export default {
         description:
           '新しいモジュールにコピーできる、単体テストと e2e テスト用の推奨テンプレートを提供します。',
         alertMessage:
-          'Vitest / Playwright の依存関係はまだインストールされていません。このページでは、構造と例を示します。',
+          '単体テストは npm run test:unit:run、ブラウザテストは npm run test:e2e で実行できます。',
         unitTestTitle: '単体テスト テンプレート (Vitest)',
         e2eTestTitle: 'エンドツーエンドのテスト テンプレート (Playwright)',
         implementationTitle: '実装シーケンス',

@@ -14,7 +14,7 @@
 
           <div class="demo-section">
             <h4>{{ $t('exampleSegmented.sizes') }}</h4>
-            <a-space direction="vertical">
+            <a-space orientation="vertical">
               <div class="size-item">
                 <span>small:</span>
                 <a-segmented v-model:value="sizeValue" :options="basicOptions" size="small" />

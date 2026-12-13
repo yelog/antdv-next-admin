@@ -84,7 +84,7 @@
       <a-alert
         type="info"
         show-icon
-        :message="$t('exampleModal.hint')"
+        :title="$t('exampleModal.hint')"
         style="margin-bottom: 16px"
       />
 

@@ -1,14 +1,12 @@
 <template>
   <div class="milkdown-demo">
-    <a-page-header
-      title="Milkdown Markdown 编辑器"
-      sub-title="基于 @milkdown/vue 的 Markdown 编辑器组件"
-    />
+    <h2>Milkdown Markdown 编辑器</h2>
+    <p class="desc">基于 @milkdown/core 的 Markdown 编辑器组件</p>
 
     <a-row :gutter="[16, 16]">
       <!-- 基础用法 -->
       <a-col :span="24">
-        <a-card title="基础用法" :bordered="false">
+        <a-card title="基础用法" variant="borderless">
           <p class="desc">支持实时预览的 Markdown 编辑器，基于 ProseMirror 构建</p>
           <MilkdownEditor
             v-model="content1"
@@ -25,7 +23,7 @@
 
       <!-- 默认内容 -->
       <a-col :span="24">
-        <a-card title="默认内容" :bordered="false">
+        <a-card title="默认内容" variant="borderless">
           <p class="desc">支持设置默认内容，自动渲染为可编辑的富文本</p>
           <MilkdownEditor v-model="content2" :height="400" />
         </a-card>
@@ -33,7 +31,7 @@
 
       <!-- 只读模式 -->
       <a-col :span="24" :lg="12">
-        <a-card title="只读模式" :bordered="false">
+        <a-card title="只读模式" variant="borderless">
           <p class="desc">支持只读模式，用于展示 Markdown 内容</p>
           <MilkdownEditor v-model="content3" :readonly="true" :height="250" />
         </a-card>
@@ -41,41 +39,13 @@
 
       <!-- 特性说明 -->
       <a-col :span="24" :lg="12">
-        <a-card title="支持的特性" :bordered="false">
-          <a-list size="small">
-            <a-list-item>
+        <a-card title="支持的特性" variant="borderless">
+          <ul class="features">
+            <li v-for="feature in features" :key="feature">
               <CheckCircleOutlined class="feature-icon" />
-              标准 Markdown 语法（CommonMark）
-            </a-list-item>
-            <a-list-item>
-              <CheckCircleOutlined class="feature-icon" />
-              GitHub Flavored Markdown（GFM）
-            </a-list-item>
-            <a-list-item>
-              <CheckCircleOutlined class="feature-icon" />
-              代码块高亮（Prism）
-            </a-list-item>
-            <a-list-item>
-              <CheckCircleOutlined class="feature-icon" />
-              快捷键支持（Slash 命令）
-            </a-list-item>
-            <a-list-item>
-              <CheckCircleOutlined class="feature-icon" />
-              工具栏提示（Tooltip）
-            </a-list-item>
-            <a-list-item>
-              <CheckCircleOutlined class="feature-icon" />
-              拖拽编辑（Block）
-            </a-list-item>
-            <a-list-item>
-              <CheckCircleOutlined class="feature-icon" />
-              历史记录（Undo/Redo）
-            </a-list-item>
-            <a-list-item>
-              <CheckCircleOutlined class="feature-icon" />
-              剪贴板支持（粘贴图片）
-            </a-list-item>
-          </a-list>
+              {{ feature }}
+            </li>
+          </ul>
         </a-card>
       </a-col>
     </a-row>
@@ -87,6 +57,14 @@ import { CheckCircleOutlined } from '@antdv-next/icons';
 import { ref } from 'vue';
 
 import MilkdownEditor from '@/components/Milkdown/index.vue';
+
+const features = [
+  '标准 Markdown 语法（CommonMark）',
+  'GitHub Flavored Markdown（GFM）',
+  '代码块高亮（Prism）',
+  '历史记录（Undo/Redo）',
+  '剪贴板支持（复制和粘贴）',
+];
 
 const content1 = ref('');
 
@@ -106,7 +84,7 @@ Milkdown 是一个**插件驱动**的 Markdown 编辑器框架，基于：
 
 - **粗体** 和 *斜体*
 - ~~删除线~~
--
+
 ### 2. 列表
 
 有序列表：
@@ -150,7 +128,7 @@ function greet(name: string) {
 
 ---
 
-**提示：** 试试输入 "/" 查看 Slash 命令菜单！
+**提示：** 试试在新行输入 \`## \` 创建二级标题。
 `);
 
 const content3 = ref(`# 只读模式示例
@@ -195,6 +173,11 @@ const content3 = ref(`# 只读模式示例
     word-break: break-all;
     max-height: 200px;
     overflow-y: auto;
+  }
+
+  .features {
+    display: grid;
+    gap: 8px;
   }
 
   .feature-icon {

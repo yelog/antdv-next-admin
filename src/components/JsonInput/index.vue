@@ -26,7 +26,7 @@
     >
       <a-alert
         v-if="errorMessage"
-        :message="errorMessage"
+        :title="errorMessage"
         type="error"
         show-icon
         class="json-error-alert"

@@ -8,7 +8,7 @@
         class="mb-lg"
         type="info"
         show-icon
-        :message="$t('examples.scaffold.virtualTable.tipsNativeVirtual')"
+        :title="$t('examples.scaffold.virtualTable.tipsNativeVirtual')"
       />
 
       <div class="toolbar">

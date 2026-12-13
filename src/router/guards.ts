@@ -175,7 +175,7 @@ export function setupRouterGuards(router: Router) {
       try {
         await ensureDynamicRoutes(router, authStore, permissionStore, dictStore);
         initTabsIfNeeded(tabsStore, permissionStore);
-        return { path: to.fullPath, replace: true };
+        return { path: to.path, query: to.query, hash: to.hash, replace: true };
       } catch (error) {
         console.error('Failed to recover dynamic route:', error);
         return '/403';

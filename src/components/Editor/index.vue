@@ -166,7 +166,7 @@ import PlaceholderExtension from '@tiptap/extension-placeholder';
 import StarterKitExtension from '@tiptap/starter-kit';
 import { useEditor, EditorContent } from '@tiptap/vue-3';
 import { message } from 'antdv-next';
-import { ref, watch, onBeforeUnmount, computed } from 'vue';
+import { ref, watch, computed } from 'vue';
 
 import { $t } from '@/locales';
 
@@ -201,7 +201,7 @@ const editor = useEditor({
   content: props.modelValue,
   editable: !props.disabled,
   extensions: [
-    StarterKitExtension,
+    StarterKitExtension.configure({ link: false }),
     ImageExtension.configure({
       inline: true,
       allowBase64: true,
@@ -229,7 +229,7 @@ watch(
   () => props.modelValue,
   (newValue) => {
     if (editor.value && newValue !== editor.value.getHTML()) {
-      editor.value.commands.setContent(newValue, false as unknown as Record<string, unknown>);
+      editor.value.commands.setContent(newValue, { emitUpdate: false });
     }
   },
 );
@@ -239,7 +239,7 @@ watch(
   () => props.disabled,
   (disabled) => {
     if (editor.value) {
-      editor.value.setEditable(!disabled);
+      editor.value.setEditable(!disabled, false);
     }
   },
 );
@@ -326,11 +326,6 @@ const insertLink = () => {
   linkUrl.value = '';
   linkText.value = '';
 };
-
-// 组件销毁时销毁编辑器
-onBeforeUnmount(() => {
-  editor.value?.destroy();
-});
 </script>
 
 <style scoped lang="scss">

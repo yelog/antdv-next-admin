@@ -1312,7 +1312,8 @@ export default {
       testing: {
         title: '测试示例',
         description: '提供单测与 e2e 的推荐模板，直接复制即可用于新模块。',
-        alertMessage: '当前仓库尚未安装 Vitest / Playwright 依赖，此页提供结构与样例。',
+        alertMessage:
+          '运行 npm run test:unit:run 执行单元测试，运行 npm run test:e2e 执行浏览器测试。',
         unitTestTitle: '单元测试模板（Vitest）',
         e2eTestTitle: '端到端测试模板（Playwright）',
         implementationTitle: '落地顺序建议',

@@ -1337,7 +1337,7 @@ export default {
         description:
           'Provides recommended templates for unit tests and e2e tests, ready to copy for new modules.',
         alertMessage:
-          'Vitest / Playwright dependencies are not installed yet. This page provides structure and examples.',
+          'Run npm run test:unit:run for unit tests and npm run test:e2e for browser tests.',
         unitTestTitle: 'Unit Test Template (Vitest)',
         e2eTestTitle: 'End-to-End Test Template (Playwright)',
         implementationTitle: 'Implementation Sequence',

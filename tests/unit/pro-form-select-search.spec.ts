@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createRemoteOptionsController,
+  getSelectBindings,
   localFilterOption,
   localFilterTreeNode,
   toTreeSelectData,
@@ -16,6 +17,45 @@ function deferred<T>() {
 }
 
 describe('ProForm select search helpers', () => {
+  it('keeps Select search options and moves legacy filters under showSearch', () => {
+    const filterOption = vi.fn();
+    const item = {
+      name: 'role',
+      label: 'Role',
+      type: 'select' as const,
+      props: { filterOption, showSearch: { searchIcon: 'icon' }, mode: 'multiple' },
+    };
+    expect(getSelectBindings(item)).toEqual({
+      mode: 'multiple',
+      showSearch: { filterOption, searchIcon: 'icon' },
+    });
+    expect(getSelectBindings({ ...item, props: {}, searchable: false })).toEqual({
+      showSearch: false,
+    });
+  });
+
+  it('uses remote results without filtering twice and preserves nested search listeners', () => {
+    const onSearch = vi.fn();
+    const load = vi.fn();
+    const bindings = getSelectBindings(
+      {
+        name: 'department',
+        label: 'Department',
+        type: 'treeSelect',
+        props: { showSearch: { onSearch, filterTreeNode: true } },
+      },
+      load,
+    );
+    const search = bindings.showSearch as {
+      onSearch: (value: string) => void;
+      filterTreeNode: boolean;
+    };
+    expect(search.filterTreeNode).toBe(false);
+    search.onSearch('Design');
+    expect(load).toHaveBeenCalledExactlyOnceWith('Design');
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith('Design');
+  });
+
   it('filters select options by label or value', () => {
     expect(localFilterOption('adm', { label: 'Admin', value: '1' })).toBe(true);
     expect(localFilterOption('1', { label: 'Admin', value: '1' })).toBe(true);

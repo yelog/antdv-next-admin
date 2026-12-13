@@ -3,8 +3,10 @@
     v-model:open="open"
     trigger="click"
     placement="bottomLeft"
-    :overlay-style="{ width: '360px', paddingTop: '4px' }"
-    overlay-class-name="icon-picker-overlay"
+    :styles="{
+      root: { width: '360px', paddingTop: '4px' },
+      container: { padding: '8px 12px 10px' },
+    }"
     @open-change="onOpenChange"
   >
     <template #default>
@@ -27,7 +29,7 @@
     </template>
 
     <template #content>
-      <a-form-item-rest>
+      <a-form-item no-style validate-status="" :has-feedback="false">
         <div class="ip-wrap">
           <div class="ip-row1">
             <a-input
@@ -102,7 +104,7 @@
             />
           </div>
         </div>
-      </a-form-item-rest>
+      </a-form-item>
     </template>
   </a-popover>
 </template>
@@ -810,18 +812,5 @@ watch([category, keyword], () => {
   padding: 0 4px;
   font-size: 10px;
   line-height: 16px;
-}
-</style>
-
-<style lang="scss">
-/* 全局样式，确保弹出框内层撑满外层宽度 */
-.icon-picker-overlay {
-  .ant-popover-inner {
-    width: 100%;
-  }
-
-  .ant-popover-inner-content {
-    padding: 8px 12px 10px;
-  }
 }
 </style>

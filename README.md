@@ -26,6 +26,8 @@
 
 开发和验证使用 Node.js 22.13+（22.x LTS）或更新的 LTS 版本。
 
+CI 使用 pnpm 10 和 `pnpm install --frozen-lockfile`。更新依赖时请同步 `package-lock.json` 和 `pnpm-lock.yaml`。当前 `vue-tsc@3.4.1` 依赖 TypeScript 6 的 `typescript/lib/tsc` 入口，升级到 TypeScript 7 前需要先确认 `npm run type-check` 可以正常运行。
+
 ```bash
 npm install
 npm run dev

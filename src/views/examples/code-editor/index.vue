@@ -108,20 +108,25 @@ import type {
 
 import ProCodeEditor from "@/components/Pro/ProCodeEditor/index.vue";
 
-const jsonContent = ref(`{
-  "name": "antdv-next-admin",
-  "version": "1.0.0",
-  "description": "A Vue 3 admin scaffold",
-  "dependencies": {
-    "vue": "^3.4.0",
-    "antdv-next": "^1.1.3",
-    "pinia": "^2.1.7"
-  },
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build"
-  }
-}`);
+import { dependencies, description, name, scripts, version } from "../../../../package.json";
+
+const jsonContent = ref(
+  JSON.stringify(
+    {
+      name,
+      version,
+      description,
+      dependencies: {
+        vue: dependencies.vue,
+        "antdv-next": dependencies["antdv-next"],
+        pinia: dependencies.pinia,
+      },
+      scripts: { dev: scripts.dev, build: scripts.build },
+    },
+    null,
+    2,
+  ),
+);
 
 const jsContent = ref(`// JavaScript Example
 function fibonacci(n) {

@@ -1157,7 +1157,7 @@ export default {
         description:
           '새 모듈에 복사할 수 있는 단위 테스트 및 e2e 테스트용 권장 템플릿을 제공합니다.',
         alertMessage:
-          'Vitest/Playwright 종속성은 아직 설치되지 않았습니다. 이 페이지에서는 구조와 예시를 제공합니다.',
+          '단위 테스트는 npm run test:unit:run으로, 브라우저 테스트는 npm run test:e2e로 실행하세요.',
         unitTestTitle: '단위 테스트 템플릿(Vitest)',
         e2eTestTitle: '엔드투엔드 테스트 템플릿(극작가)',
         implementationTitle: '구현 순서',

@@ -28,14 +28,13 @@
             :name="item.name"
             :label="item.label"
             :tooltip="item.tooltip"
-            :dependencies="item.dependencies"
-            :value-prop-name="item.valuePropName || 'value'"
             :class="{ 'form-item-required': item.required }"
           >
             <FormItemRender
               v-model:value="formData[item.name]"
               :item="item"
               :form-data="formData"
+              @change="validateDependents(item.name)"
             />
           </a-form-item>
         </a-col>
@@ -227,13 +226,32 @@ const handleFinish = (values: Record<string, unknown>) => {
   emit('submit', values);
 };
 
-// Watch initial values
+function validateDependents(name: string): void {
+  const form = formRef.value;
+  if (!form) return;
+  const fields = visibleFormItems.value
+    .filter((item) => item.dependencies?.includes(name) && form.isFieldTouched(item.name))
+    .map((item) => item.name);
+  if (fields.length) {
+    // Form.Item displays validation failures inline.
+    void form.validateFields(fields).catch(() => {});
+  }
+}
+
+function getInitialValues(): Record<string, unknown> {
+  const values = { ...props.initialValues };
+  for (const item of props.formItems) {
+    if (!(item.name in values) && item.initialValue !== undefined) {
+      values[item.name] = item.initialValue;
+    }
+  }
+  return cloneDeep(values);
+}
+
 watch(
   () => props.initialValues,
-  (values) => {
-    if (values) {
-      formData.value = cloneDeep(values);
-    }
+  () => {
+    formData.value = getInitialValues();
   },
   { immediate: true, deep: true },
 );
@@ -248,10 +266,9 @@ const validate = async () => {
 
 const resetFields = async () => {
   formRef.value?.resetFields();
-  formData.value = props.initialValues ? cloneDeep(props.initialValues) : {};
+  formData.value = getInitialValues();
   resetVersion.value += 1;
   await nextTick();
-  formData.value = props.initialValues ? cloneDeep(props.initialValues) : {};
 };
 
 const clearValidate = () => {

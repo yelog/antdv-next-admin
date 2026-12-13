@@ -6,7 +6,7 @@
         {{ t('exampleEditor.description') }}
       </p>
 
-      <a-space direction="vertical" :size="16" style="width: 100%">
+      <a-space orientation="vertical" :size="16" style="width: 100%">
         <div>
           <h3>{{ t('exampleEditor.basicUsage') }}</h3>
           <Editor v-model="content1" :height="300" :placeholder="t('exampleEditor.placeholder')" />

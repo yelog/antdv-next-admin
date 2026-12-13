@@ -24,18 +24,7 @@
       />
     </div>
 
-    <a-steps :current="currentStep" size="small" class="pro-step-form-steps">
-      <a-step
-        v-for="(step, index) in steps"
-        :key="index"
-        :title="step.title"
-        :description="step.description"
-      >
-        <template v-if="step.icon" #icon>
-          <component :is="step.icon" />
-        </template>
-      </a-step>
-    </a-steps>
+    <a-steps :current="currentStep" :items="stepItems" size="small" class="pro-step-form-steps" />
 
     <div class="pro-step-form-content">
       <template v-for="(step, index) in steps" :key="index">
@@ -70,7 +59,7 @@
 <script setup lang="ts">
 import type { ProStepFormStep } from '@/types/pro';
 
-import { computed, ref, watch } from 'vue';
+import { computed, createVNode, ref, resolveDynamicComponent, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getStepProgress } from './progress';
@@ -100,6 +89,13 @@ const emit = defineEmits<{
 }>();
 
 const currentStep = ref(props.modelValue);
+const stepItems = computed(() =>
+  props.steps.map(({ title, description, icon }) => ({
+    title,
+    content: description,
+    icon: icon ? createVNode(resolveDynamicComponent(icon)) : undefined,
+  })),
+);
 const progress = computed(() => getStepProgress(currentStep.value, props.steps.length));
 const activeStep = computed(() => props.steps[progress.value.current - 1]);
 
