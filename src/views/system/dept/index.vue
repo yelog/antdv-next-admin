@@ -5,7 +5,7 @@
         <!-- dept tree -->
         <div class="dept-tree-header">
           <h3>{{ t("dept.organizationStructure") }}</h3>
-          <a-button type="primary" size="small" @click="handleAdd(null)">
+          <a-button v-if="canCreate" type="primary" size="small" @click="handleAdd(null)">
             <template #icon><PlusOutlined /></template>
             {{ t("common.add") }}
           </a-button>
@@ -54,6 +54,7 @@
             </div>
             <a-space>
               <a-button
+                v-if="canCreate"
                 type="primary"
                 size="small"
                 @click="handleAdd(selectedDept.id)"
@@ -61,14 +62,14 @@
                 <template #icon><PlusOutlined /></template>
                 {{ t("dept.addChildDept") }}
               </a-button>
-              <a-button size="small" @click="handleEdit(selectedDept)">
+              <a-button v-if="canEdit" size="small" @click="handleEdit(selectedDept)">
                 <template #icon><EditOutlined /></template>
                 {{ t("common.edit") }}
               </a-button>
-              <a-button size="small" danger @click="handleDelete(selectedDept)">
-                <template #icon><DeleteOutlined /></template>
-                {{ t("common.delete") }}
-              </a-button>
+              <SystemActions
+                v-if="canDelete"
+                :remove="() => selectedDept && handleDelete(selectedDept)"
+              />
             </a-space>
           </div>
           <ProDescriptions
@@ -110,6 +111,7 @@
                     <a-button
                       type="link"
                       size="small"
+                      v-if="canEdit"
                       @click="handleEdit(record)"
                       >{{ t("common.edit") }}</a-button
                     >
@@ -200,7 +202,7 @@ import type {
   ProStatusMap,
 } from "@/types/pro";
 
-import { PlusOutlined, EditOutlined, DeleteOutlined } from "@antdv-next/icons";
+import { PlusOutlined, EditOutlined } from "@antdv-next/icons";
 import { message, Modal, TreeSelect } from "antdv-next";
 import { ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
@@ -212,12 +214,15 @@ import {
   updateDept,
   deleteDept,
 } from "@/api/dept";
+import SystemActions from "@/components/Common/SystemActions.vue";
 import ProDescriptions from "@/components/Pro/ProDescriptions/index.vue";
 import ProSplitLayout from "@/components/Pro/ProSplitLayout/index.vue";
 import ProStatus from "@/components/Pro/ProStatus/index.vue";
 import ProTable from "@/components/Pro/ProTable/index.vue";
+import { useCrudPermissions } from "@/composables/useCrudPermissions";
 
 const { t } = useI18n();
+const { canCreate, canEdit, canDelete } = useCrudPermissions("system.dept");
 
 const deptStatusMap = computed<ProStatusMap>(() => ({
   enabled: { text: t("dept.enabled"), color: "#52c41a" },
@@ -343,6 +348,7 @@ const handleTreeSelect = (keys: string[]) => {
 };
 
 const handleAdd = (parentId: string | null) => {
+  if (!canCreate.value) return;
   form.value = {
     name: "",
     parentId,
@@ -357,11 +363,13 @@ const handleAdd = (parentId: string | null) => {
 };
 
 const handleEdit = (dept: Department) => {
+  if (!canEdit.value) return;
   form.value = { ...dept };
   modalVisible.value = true;
 };
 
 const handleDelete = (dept: Department) => {
+  if (!canDelete.value) return;
   const hasChildren = flatList.value.some((d) => d.parentId === dept.id);
   if (hasChildren) {
     message.warning(t("dept.hasChildrenWarning"));
@@ -370,7 +378,11 @@ const handleDelete = (dept: Department) => {
   Modal.confirm({
     title: t("dept.confirmDelete"),
     content: t("dept.confirmDeleteContent", { name: dept.name }),
+    okText: t("common.delete"),
+    okButtonProps: { danger: true },
+    autoFocusButton: "cancel",
     onOk: async () => {
+      if (!canDelete.value) return;
       try {
         const response = await deleteDept(dept.id);
         if (response.code === 200) {
@@ -388,6 +400,7 @@ const handleDelete = (dept: Department) => {
 };
 
 const handleSubmit = async () => {
+  if (!(form.value.id ? canEdit.value : canCreate.value)) return;
   if (!form.value.name) {
     message.warning(t("dept.pleaseEnterDeptName"));
     return;

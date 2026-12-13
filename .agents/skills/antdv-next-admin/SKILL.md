@@ -9,6 +9,8 @@ description: 在 Antdv Next Admin 中，根据业务 API 文档或示例响应�
 
 ## 从 API 或示例响应到 CRUD
 
+对于 `data` 内含扁平分页列表的接口，可先在完整版本的 `/examples/generator` 识别脱敏样例，核对权限与字段后下载配置。运行 `npm run generate:page -- <配置.json>` 预览，确认范围再加 `--write`。输出的 `src/views/system/<slug>/module.ts` 会自动注册路由和四语，`mock/modules/<slug>.ts` 由开发与静态 Demo 共用，无需重复手工注册。保留以下契约核对和验收步骤。只调整已有搜索时直接使用「独立配置搜索」。[生成器边界及验收步骤](../../../docs/page-generator.md)
+
 1. **确定接口契约。** 从接口文档、样例和现有 `src/api/` 确认方法、路径、查询参数、分页字段、响应信封、列表路径、总数和稳定的行 ID。确认筛选空值、枚举类型和写入载荷。只有列表样例时，先交付可验证的读取流程，把未确认的写入契约列为待确认项。
 2. **适配 API 和 ProTable。** 在 `src/types/` 定义业务类型，在 `src/api/` 复用 `@/utils/request`。`VITE_API_BASE_URL` 已提供前缀，例如 `getUserList` 请求 `/users`，Mock 端点为 `/api/users`。Axios 响应拦截器返回业务响应信封。用户列表的 `getUserList({ current, pageSize, username, email, status })` 返回 `ApiResponse<PageResult<User>>`，`fetchTableData` 将 `response.data.list` 和 `response.data.total` 映射为 `{ data, total, success: true }`。`total` 是筛选后的全量记录数。按接口显式映射 `ProTableRequestParams`，例如配置管理接口使用 `page`，由 `params.current` 转换。对齐 `src/types/api.ts`、`src/types/pro.ts` 和对应 API。
 3. **实现页面和写入。** 页面入口放在 `src/views/<模块>/<业务>/index.vue`，用 `ProTable` 配置列、`row-key` 和请求适配。参考 `src/views/system/user/index.vue` 的 `ProFormModal` 与 `useCrudFormSession`，分别处理新建默认值、编辑回填、表单校验和删除确认。按契约转换表单值，例如用户状态开关映射为 `active` / `inactive`。写入成功后关闭表单并更新列表，`reload()` 回到第一页，`refresh()` 保留当前页。失败时保留可重试的表单并结束提交状态。

@@ -19,6 +19,11 @@ test('the production login entry does not load charting code', async (context) =
   const login = findPage('/src/views/login/index.vue');
   const chart = findPage('/src/components/Pro/ProChart/index.vue');
   assert.ok(entry && login && chart, 'Expected the entry, login, and chart chunks');
+  assert.ok(chunks.some((chunk) => chunk.facadeModuleId?.includes('/src/views/examples/')));
+  for (const chunk of chunks) {
+    assert.doesNotMatch(chunk.code, /异地登录|导出 1,234 条记录/, chunk.fileName);
+    assert.ok(!Object.keys(chunk.modules).some((id) => id.endsWith('/src/mock/browser.ts')));
+  }
 
   function staticImports(...roots) {
     const visited = new Set();
@@ -44,11 +49,24 @@ test('the production login entry does not load charting code', async (context) =
 
   const loginGraph = staticImports(entry, login);
   const chartGraph = staticImports(chart);
+  const layout = chunks.find((chunk) =>
+    Object.keys(chunk.modules).some((id) => id.endsWith('/src/components/Layout/AdminLayout.vue')),
+  );
+  const dashboard = findPage('/src/views/dashboard/index.vue');
+  assert.ok(layout && dashboard, 'Expected the layout and dashboard chunks');
+  const shell = staticImports(entry, login, layout, dashboard);
+  assert.ok(
+    !shell.some((chunk) =>
+      Object.keys(chunk.modules).some((id) => id.endsWith('/@antdv-next/icons/dist/all.js')),
+    ),
+    'Load the full icon catalogue only when it is needed',
+  );
   const compressedBytes = loginGraph.reduce(
     (bytes, chunk) => bytes + gzipSync(chunk.code).length,
     0,
   );
   context.diagnostic(`Login JS: ${(compressedBytes / 1000).toFixed(1)} kB gzip`);
+  assert.ok(compressedBytes < 400_000, 'Login JS exceeds the 400 kB gzip budget');
 
   assert.deepEqual(
     chartChunks(loginGraph).map((chunk) => chunk.fileName),

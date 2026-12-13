@@ -135,6 +135,10 @@ const DEFAULT_HEIGHT = 320;
 const FULLSCREEN_TRANSITION_DURATION = 300;
 
 const props = withDefaults(defineProps<ProModalProps>(), {
+  // Vue casts an absent Boolean union to false. Keep the modal's default footer and labels.
+  footer: undefined,
+  okText: undefined,
+  cancelText: undefined,
   centered: PRO_MODAL_DEFAULTS.centered,
   closable: PRO_MODAL_DEFAULTS.closable,
   draggable: true,
@@ -296,9 +300,9 @@ const mergedModalBindings = computed(() => {
   const controlledWidth = isMoved.value && rectReady.value ? rect.width : props.width;
 
   return {
-    okText: $t('common.confirm'),
-    cancelText: $t('common.cancel'),
     ...modalPassThroughProps.value,
+    okText: props.okText ?? $t('common.confirm'),
+    cancelText: props.cancelText ?? $t('common.cancel'),
     ...forwardedAttrs.value,
     width: controlledWidth,
     closable: false,

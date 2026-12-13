@@ -9,6 +9,7 @@ import type { AxiosInstance, AxiosRequestConfig } from "axios";
 
 import AxiosMockAdapter from "axios-mock-adapter";
 
+import { registerBrowserBusiness, type BusinessMock } from "../../mock/business";
 import avatarImg from "@/assets/images/avatar-256.png";
 import { parseDemoLogFilters, readLogFilterRequest } from "@/utils/logFilterIntent";
 
@@ -491,8 +492,14 @@ function fallbackDemoResponse(config: AxiosRequestConfig, url: URL) {
   return successResponse(null);
 }
 
-export function setupBrowserMock(service: AxiosInstance): AxiosMockAdapter {
+export function setupBrowserMock(
+  service: AxiosInstance,
+  strict = import.meta.env.VITE_STRICT_MOCK === "true",
+): AxiosMockAdapter {
   const mock = new AxiosMockAdapter(service, { delayResponse: 250 });
+  const modules = import.meta.glob<BusinessMock>("../../mock/modules/*.ts", { eager: true, import: "default" });
+  for (const spec of Object.values(modules)) registerBrowserBusiness(mock, spec);
+
   const state = cloneData({
     users: demoUsers,
     roles: mockRoles,
@@ -834,6 +841,7 @@ export function setupBrowserMock(service: AxiosInstance): AxiosMockAdapter {
       };
     },
     () => ({ updatedAt: new Date().toISOString() }),
+    (item) => item.id === adminUser.id ? "Cannot delete admin user" : undefined,
   );
   mock.onPost(/\/api\/users\/change-password$|\/users\/change-password$/).reply(200, successResponse(null));
 
@@ -900,7 +908,11 @@ export function setupBrowserMock(service: AxiosInstance): AxiosMockAdapter {
 
   mock
     .onAny(/^\/|\/api\//)
-    .reply((config) => [200, fallbackDemoResponse(config, requestUrl(config))]);
+    .reply((config) =>
+      strict
+        ? replyWithError(404, "No matching Demo mock")
+        : [200, fallbackDemoResponse(config, requestUrl(config))],
+    );
 
   mock.onAny().passThrough();
 

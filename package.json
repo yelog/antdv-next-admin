@@ -5,6 +5,10 @@
   "description": "A modern Vue 3 admin scaffold based on antdv-next",
   "scripts": {
     "dev": "vite",
+    "generate:page": "node --experimental-strip-types scripts/generate-page.mjs",
+    "dev:starter": "vite --mode starter",
+    "build:starter": "vite build --mode starter",
+    "preview:starter": "vite preview --mode starter",
     "build": "vite build",
     "build:demo": "vite build --mode demo",
     "build:check": "vue-tsc && vite build",

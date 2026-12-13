@@ -25,7 +25,7 @@
           :toolbar="{ title: $t(`config.groups.${selectedGroup}`) }"
         >
           <template #toolbar-actions>
-            <a-button type="primary" @click="handleAdd">
+            <a-button v-if="canCreate" type="primary" @click="handleAdd">
               <PlusOutlined /> {{ $t('config.createConfig') }}
             </a-button>
           </template>
@@ -52,24 +52,11 @@
                 }}
               </a-tag>
             </template>
-            <template v-if="column.key === 'action'">
-              <a-space :size="4">
-                <a-button type="link" size="small" @click="handleEdit(record)">
-                  <template #icon><EditOutlined /></template>
-                  {{ $t('common.edit') }}
-                </a-button>
-                <a-button
-                  v-if="!record.builtIn"
-                  type="link"
-                  size="small"
-                  danger
-                  @click="handleDelete(record)"
-                >
-                  <template #icon><DeleteOutlined /></template>
-                  {{ $t('common.delete') }}
-                </a-button>
-              </a-space>
-            </template>
+            <SystemActions
+              v-if="column.key === 'action'"
+              :edit="canEdit ? () => handleEdit(record) : undefined"
+              :remove="canDelete && !record.builtIn ? () => handleDelete(record) : undefined"
+            />
           </template>
         </ProTable>
       </template>
@@ -137,16 +124,19 @@ import type { SysConfig } from '@/types/config';
 import type { ProTableColumn } from '@/types/pro';
 import type { MenuItemType } from 'antdv-next';
 
-import { EditOutlined, DeleteOutlined, PlusOutlined } from '@antdv-next/icons';
+import { PlusOutlined } from '@antdv-next/icons';
 import { message, Modal } from 'antdv-next';
 import { ref, computed, h } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { getConfigList, createConfig, updateConfig, deleteConfig } from '@/api/config';
+import SystemActions from '@/components/Common/SystemActions.vue';
 import ProSplitLayout from '@/components/Pro/ProSplitLayout/index.vue';
 import ProTable from '@/components/Pro/ProTable/index.vue';
+import { useCrudPermissions } from '@/composables/useCrudPermissions';
 
 const { t } = useI18n();
+const { canCreate, canEdit, canDelete } = useCrudPermissions('system.config');
 
 const groups = ref<string[]>(['basic', 'security', 'upload', 'notification']);
 const selectedGroup = ref('basic');
@@ -209,7 +199,7 @@ const boolValue = computed({
   },
 });
 
-const columns: ProTableColumn[] = [
+const columns = computed<ProTableColumn[]>(() => [
   { title: t('config.configName'), dataIndex: 'name', key: 'name', width: 160 },
   { title: t('config.configKey'), dataIndex: 'key', key: 'key', width: 200 },
   {
@@ -240,10 +230,11 @@ const columns: ProTableColumn[] = [
     title: t('common.actions'),
     dataIndex: 'action',
     key: 'action',
+    hideInTable: !canEdit.value && !canDelete.value,
     width: 150,
     fixed: 'right',
   },
-];
+]);
 
 const loadConfigList = async (params: Record<string, unknown>) => {
   try {
@@ -274,6 +265,7 @@ const loadAllConfigs = async () => {
 };
 
 const handleAdd = () => {
+  if (!canCreate.value) return;
   form.value = {
     name: '',
     key: '',
@@ -287,15 +279,21 @@ const handleAdd = () => {
 };
 
 const handleEdit = (record: SysConfig) => {
+  if (!canEdit.value) return;
   form.value = { ...record };
   modalVisible.value = true;
 };
 
 const handleDelete = (record: SysConfig) => {
+  if (!canDelete.value || record.builtIn) return;
   Modal.confirm({
     title: t('config.confirmDelete'),
     content: t('config.confirmDeleteContent', { name: record.name }),
+    okText: t('common.delete'),
+    okButtonProps: { danger: true },
+    autoFocusButton: 'cancel',
     onOk: async () => {
+      if (!canDelete.value) return;
       try {
         const response = await deleteConfig(record.id);
         if (response.code === 200) {
@@ -313,6 +311,7 @@ const handleDelete = (record: SysConfig) => {
 };
 
 const handleSubmit = async () => {
+  if (!(form.value.id ? canEdit.value : canCreate.value)) return;
   if (!form.value.name || !form.value.key) {
     message.warning(t('config.requiredFields'));
     return;

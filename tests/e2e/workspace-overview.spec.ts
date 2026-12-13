@@ -22,7 +22,7 @@ test('shows recent operations and their destination on the laptop first screen',
   await expect(page).toHaveURL('/system/log');
   await page
     .locator('.tab-bar')
-    .getByRole('tab', { name: /数据看板/ })
+    .getByRole('tab', { name: /工作台/ })
     .click();
   await expect(workspace.locator('.shortcuts a[href="/system/log"]')).toBeVisible();
 });
@@ -60,7 +60,7 @@ test('opens user management by keyboard and adds it to workspace quick access', 
   await expect(page).toHaveURL('/organization/user');
   await page
     .locator('.tab-bar')
-    .getByRole('tab', { name: /数据看板/ })
+    .getByRole('tab', { name: /工作台/ })
     .click();
   const recent = page.locator('.shortcuts a[href="/organization/user"]');
   await expect(recent).toContainText('最近访问');
@@ -87,4 +87,73 @@ test('limits the personal workspace to accessible destinations and opens the sal
   await page.getByText('查看月度明细', { exact: true }).click();
   await expect(page.getByRole('heading', { name: '订单来源占比' })).toBeVisible();
   await expect(page.locator('details')).toContainText('34,000');
+});
+
+test('drills into a trend day and reopens operation logs with today’s failures', async ({
+  page,
+}) => {
+  await signIn(page, 'admin');
+  const workspace = page.locator('.dashboard-container');
+  const day = workspace.locator('.trend-days a').first();
+  await day.focus();
+  const date = new URL((await day.getAttribute('href'))!, page.url()).searchParams.get('date')!;
+  await day.press('Enter');
+
+  await expect(page).toHaveURL('/system/log?date=' + date);
+  const operationTab = page.getByRole('tab', { name: '操作日志', selected: true });
+  await expect(operationTab).toBeVisible();
+  const operations = page.getByRole('tabpanel');
+  const form = operations.locator('.pro-table-search');
+  await expect(form.locator('.ant-picker input')).toHaveValue(date);
+  const rows = operations.locator('tbody tr.ant-table-row');
+  await expect(rows.first()).toBeVisible();
+  await Promise.all((await rows.all()).map((row) => expect(row).toContainText(date)));
+
+  await page.getByRole('tab', { name: '登录日志' }).click();
+  await page
+    .locator('.tab-bar')
+    .getByRole('tab', { name: /工作台/ })
+    .click();
+  const today = await workspace.locator('.workspace-heading time').getAttribute('datetime');
+  await workspace.getByRole('link', { name: '今日失败记录' }).click();
+  await expect(page).toHaveURL('/system/log?date=' + today + '&status=fail');
+  await expect(operationTab).toBeVisible();
+  await expect(form.locator('.ant-picker input')).toHaveValue(today!);
+  await expect(form.getByText('失败', { exact: true })).toBeVisible();
+});
+
+test('keeps sidebar text readable in dark mode and exports only project preferences', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (json: string) => sessionStorage.setItem('preferences', json) },
+    });
+  });
+  await signIn(page, 'admin');
+  const sidebar = page.locator('.admin-sidebar.theme-light');
+  await expect(sidebar).toHaveCSS('background-color', 'rgb(31, 31, 31)');
+  await expect(sidebar.locator('.ant-menu-submenu-title').first()).toHaveCSS(
+    'color',
+    'rgba(255, 255, 255, 0.85)',
+  );
+  await page.getByRole('button', { name: '偏好设置' }).click();
+  const drawer = page.locator('.settings-drawer');
+  await drawer.getByRole('button', { name: '酱紫' }).click();
+  await drawer.getByRole('button', { name: '复制配置' }).click();
+  const preferences = await page.evaluate(() =>
+    JSON.parse(sessionStorage.getItem('preferences') || '{}'),
+  );
+  expect(preferences).toEqual({
+    themeMode: 'system',
+    primaryColor: 'purple',
+    customPrimaryColor: '',
+    sidebarTheme: 'light',
+    layoutMode: 'vertical',
+    pageAnimation: 'fade',
+    grayMode: false,
+    rememberTabState: true,
+    showLanguageSwitch: true,
+  });
 });

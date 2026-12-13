@@ -92,7 +92,7 @@ export function workspaceLinks<Item extends { path: string }>(
         '/organization/user',
         '/organization/role',
         '/system/log',
-        '/examples/sales',
+        ...(import.meta.env.MODE === 'starter' ? [] : ['/examples/sales']),
         ...available.map((item) => item.path),
       ]);
   return items.slice(0, 4).map((item) => ({

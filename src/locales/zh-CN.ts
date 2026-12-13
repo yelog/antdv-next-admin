@@ -1,4 +1,7 @@
+import { tableViews } from './tableViews';
+
 export default {
+  tableViews: tableViews['zh-CN'],
   common: {
     appName: 'Antdv Next Admin',
     add: '新增',
@@ -84,7 +87,8 @@ export default {
   },
 
   menu: {
-    dashboard: '数据看板',
+    generatePage: '页面生成器',
+    dashboard: '工作台',
     organization: '组织权限',
     system: '系统管理',
     user: '用户管理',
@@ -162,7 +166,8 @@ export default {
     notificationsEmptyHint: '清空后，新的通知会显示在这里',
     viewDetails: '查看详情',
     viewAllNotifications: '查看全部通知',
-    searchPlaceholder: '搜索菜单...',
+    failedToday: '今日失败操作',
+    searchPlaceholder: '搜索菜单、视图或操作…',
     noSearchResults: '未找到匹配的菜单',
     menuSearchDialog: '菜单搜索',
     menuSearchCollections: '菜单快捷列表',
@@ -242,6 +247,8 @@ export default {
     languageSwitch: '语言切换',
     languageSwitchHint: '在顶部导航栏和登录页显示语言切换按钮',
     reset: '重置设置',
+    copyPreferences: '复制配置',
+    copyPreferencesHint: '将复制的 JSON 粘贴到 src/settings.ts，替换 defaultPreferences 的值。',
     confirmReset: '确定要重置所有偏好设置吗？',
     colors: {
       blue: '拂晓蓝',
@@ -275,7 +282,7 @@ export default {
     verifySuccess: '验证成功',
     verifyRetry: '未拖到末端，请重试',
     workspaceLabel: '管理工作台',
-    workspaceDescription: '从统一入口进入数据看板、组织权限、菜单管理与系统配置。',
+    workspaceDescription: '从统一入口进入工作台、组织权限、菜单管理与系统配置。',
     gridTitle: '统一权限与运营控制台',
     gridSubtitle: '从登录开始，进入清晰、可追溯的管理闭环',
     gridLede:
@@ -322,6 +329,7 @@ export default {
     pageUnit: '个页面',
     demoLogSource: '数据来源：演示操作日志',
     localHistorySource: '本机最近 {count} 个不同页面，按末次访问日期统计',
+    todayFailures: '今日失败记录',
     recentLogs: '最近操作',
     openLogs: '查看日志',
     noLogs: '近 7 天没有操作记录',
@@ -426,6 +434,18 @@ export default {
     settings: '设置',
     theme: '主题',
     language: '语言',
+    exportResults: '导出结果（{count}）',
+    exportLimit: '当前结果超过 10,000 条，请缩小筛选范围后再导出。',
+    importPreview: '导入预览',
+    importReview: '待导入 {valid} 条，失败 {failed} 条，已导入 {saved} 条。仅提交有效记录，新用户默认启用。',
+    errorReport: '下载失败明细',
+    importValid: '导入有效记录（{count}）',
+    importReady: '待导入',
+    importErrors: {
+      invalid: '字段无效',
+      duplicate: '文件内重复',
+      rejected: '提交失败，请核对后重试',
+    },
     exportSuccess: '导出成功',
     exportFailed: '导出失败',
     importSuccess: '成功导入 {count} 条数据',
@@ -461,6 +481,7 @@ export default {
     button: '按钮',
     api: 'API',
     createPermission: '新增菜单',
+    sidebarSource: '侧栏按本地路由和账号权限生成，修改本表不会直接改变侧栏。',
     editPermission: '编辑菜单',
     deletePermission: '删除菜单',
     confirmDelete: '确定要删除该菜单及其子节点吗？',
@@ -1196,6 +1217,7 @@ export default {
     requestMethod: '请求方法',
     ipAddress: 'IP地址',
     duration: '耗时',
+    operationDate: '操作日期',
     operationTime: '操作时间',
     username: '用户名',
     browser: '浏览器',
@@ -1221,7 +1243,7 @@ export default {
       dictionary: '数据字典',
       systemLogin: '系统登录',
       profile: '个人中心',
-      dashboard: '数据看板',
+      dashboard: '工作台',
     },
     loadOperationLogFailed: '加载操作日志失败',
     loadLoginLogFailed: '加载登录日志失败',

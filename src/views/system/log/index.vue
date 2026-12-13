@@ -1,26 +1,36 @@
 <template>
   <div class="page-container">
     <div class="log-container">
-      <a-tabs id="system-log-tabs" v-model:activeKey="activeTab" @change="handleTabChange">
+      <a-tabs id="system-log-tabs" v-model:activeKey="activeTab">
         <a-tab-pane key="operation" :tab="t('log.operationLog')">
           <ProTable
+            view-key="operationLogs"
             ref="operationTableRef"
             :key="'operation-' + operationRefreshKey"
             :columns="operationColumns"
             :request="loadOperationLogs"
             :toolbar="{ title: t('log.operationLog') }"
-            :search="{ formItems: operationSearchFormItems }"
+            :search="{ formItems: operationSearchFormItems, submitOnly: true }"
           >
             <template #toolbar-actions="{ fillSearchFields }">
               <LogFilterAssistant
                 v-if="activeTab === 'operation' && can(PERMISSIONS.SYSTEM_LOG_VIEW)"
                 @apply="fillSearchFields"
               />
-              <a-button danger @click="handleClearOperationLog">
-                <DeleteOutlined /> {{ t('log.clearLog') }}
-              </a-button>
+              <SystemActions
+                v-if="canClear"
+                :remove-label="t('log.clearLog')"
+                :remove="() => handleClearLog('operation')"
+              />
             </template>
             <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'module'">
+                {{
+                  te(`log.modules.${record.module}`)
+                    ? t(`log.modules.${record.module}`)
+                    : record.module
+                }}
+              </template>
               <template v-if="column.key === 'action'">
                 <a-tag :color="actionColorMap[record.action] || 'default'">
                   {{ t(`log.actionTypes.${record.action}`) || record.action }}
@@ -57,9 +67,11 @@
             :search="{ formItems: loginSearchFormItems }"
           >
             <template #toolbar-actions>
-              <a-button danger @click="handleClearLoginLog">
-                <DeleteOutlined /> {{ t('log.clearLog') }}
-              </a-button>
+              <SystemActions
+                v-if="canClear"
+                :remove-label="t('log.clearLog')"
+                :remove="() => handleClearLog('login')"
+              />
             </template>
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'status'">
@@ -76,12 +88,14 @@
 <script setup lang="ts">
 import type { ProFormItem, ProTableColumn, ProStatusMap } from '@/types/pro';
 
-import { DeleteOutlined } from '@antdv-next/icons';
 import { message, Modal } from 'antdv-next';
-import { ref, computed } from 'vue';
+import dayjs from 'dayjs';
+import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 
 import { getOperationLogList, getLoginLogList, clearOperationLog, clearLoginLog } from '@/api/log';
+import SystemActions from '@/components/Common/SystemActions.vue';
 import ProStatus from '@/components/Pro/ProStatus/index.vue';
 import ProTable from '@/components/Pro/ProTable/index.vue';
 import { usePermission } from '@/composables/usePermission';
@@ -90,8 +104,10 @@ import { LOG_FILTER_VALUES, logFilterLabelKey } from '@/utils/logFilterIntent';
 
 import LogFilterAssistant from './LogFilterAssistant.vue';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
+const route = useRoute();
 const { can } = usePermission();
+const canClear = computed(() => can('system.log.clear'));
 
 const logStatusMap = computed<ProStatusMap>(() => ({
   success: { text: t('log.success'), color: '#52c41a' },
@@ -142,6 +158,12 @@ const operationSearchFormItems = computed<ProFormItem[]>(() => [
       label: t(logFilterLabelKey('status', value)),
       value,
     })),
+  },
+  {
+    name: 'date',
+    label: t('log.operationDate'),
+    type: 'datePicker',
+    props: { valueFormat: 'YYYY-MM-DD', format: 'YYYY-MM-DD' },
   },
 ]);
 
@@ -264,11 +286,23 @@ const loginColumns = computed<ProTableColumn[]>(() => [
   },
 ]);
 
-const handleTabChange = () => {};
+watch(
+  () => route.fullPath,
+  () => {
+    const { view, date, status, module, action } = route.query;
+    if (route.path === '/system/log' && (view || date || status || module || action)) {
+      activeTab.value = 'operation';
+    }
+  },
+);
 
 const loadOperationLogs = async (params: Record<string, unknown>) => {
   try {
+    const { date } = params;
+    const hasDate = typeof date === 'string' && dayjs(date).format('YYYY-MM-DD') === date;
     const response = await getOperationLogList({
+      startTime: hasDate ? `${date} 00:00:00` : undefined,
+      endTime: hasDate ? `${date} 23:59:59` : undefined,
       username: params.username as string,
       module: params.module as string,
       action: params.action as string,
@@ -311,43 +345,33 @@ const loadLoginLogs = async (params: Record<string, unknown>) => {
   return { data: [], total: 0, success: false };
 };
 
-const handleClearOperationLog = () => {
+function handleClearLog(tab: 'operation' | 'login'): void {
+  if (!canClear.value) return;
+  const isOperation = tab === 'operation';
   Modal.confirm({
     title: t('log.confirmClear'),
-    content: t('log.confirmClearOperation'),
-    okType: 'danger',
+    content: t(isOperation ? 'log.confirmClearOperation' : 'log.confirmClearLogin'),
+    okText: t('log.clearLog'),
+    cancelText: t('common.cancel'),
+    okButtonProps: { danger: true },
+    autoFocusButton: 'cancel',
     onOk: async () => {
+      if (!canClear.value) return;
       try {
-        const response = await clearOperationLog();
+        const response = await (isOperation ? clearOperationLog() : clearLoginLog());
         if (response.code === 200) {
           message.success(t('log.clearSuccess'));
-          operationRefreshKey.value++;
+          if (isOperation) operationRefreshKey.value++;
+          else loginRefreshKey.value++;
+        } else {
+          message.error(response.message || t('log.clearFailed'));
         }
-      } catch (_error: unknown) {
+      } catch {
         message.error(t('log.clearFailed'));
       }
     },
   });
-};
-
-const handleClearLoginLog = () => {
-  Modal.confirm({
-    title: t('log.confirmClear'),
-    content: t('log.confirmClearLogin'),
-    okType: 'danger',
-    onOk: async () => {
-      try {
-        const response = await clearLoginLog();
-        if (response.code === 200) {
-          message.success(t('log.clearSuccess'));
-          loginRefreshKey.value++;
-        }
-      } catch (_error: unknown) {
-        message.error(t('log.clearFailed'));
-      }
-    },
-  });
-};
+}
 </script>
 
 <style scoped lang="scss">

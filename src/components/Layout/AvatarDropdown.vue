@@ -24,6 +24,7 @@ import { App } from 'antdv-next';
 import { computed, h } from 'vue';
 import { useRouter } from 'vue-router';
 
+import { isStarter } from '@/constants/environment';
 import { $t } from '@/locales';
 import { useAuthStore } from '@/stores/auth';
 import { clearSessionState } from '@/utils/session';
@@ -36,12 +37,6 @@ const handleMenuClick = ({ key }: { key: string }) => {
   switch (key) {
     case 'profile':
       currentRouter.push('/profile');
-      break;
-    case 'github':
-      window.open('https://github.com/yelog/antdv-next-admin', '_blank');
-      break;
-    case 'docs':
-      window.open('https://antdv-next-admin-doc.yelog.org', '_blank');
       break;
     case 'logout':
       modal.confirm({
@@ -65,16 +60,22 @@ const menuProps = computed(() => ({
       label: $t('layout.profile'),
       icon: h(UserOutlined),
     },
-    {
-      key: 'github',
-      label: 'GitHub',
-      icon: h(GithubOutlined),
-    },
-    {
-      key: 'docs',
-      label: $t('layout.documentation'),
-      icon: h(BookOutlined),
-    },
+    ...(isStarter
+      ? []
+      : [
+          {
+            key: 'github',
+            label: 'GitHub',
+            icon: h(GithubOutlined),
+            onClick: () => window.open('https://github.com/yelog/antdv-next-admin', '_blank'),
+          },
+          {
+            key: 'docs',
+            label: $t('layout.documentation'),
+            icon: h(BookOutlined),
+            onClick: () => window.open('https://antdv-next-admin-doc.yelog.org', '_blank'),
+          },
+        ]),
     {
       type: 'divider',
     },

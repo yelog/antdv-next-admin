@@ -1,4 +1,7 @@
+import { tableViews } from './tableViews';
+
 export default {
+  tableViews: tableViews['en-US'],
   common: {
     appName: 'Antdv Next Admin',
     add: 'Add',
@@ -84,7 +87,9 @@ export default {
   },
 
   menu: {
-    dashboard: 'Dashboard',
+    generatePage: 'Page generator',
+    captcha: 'CAPTCHA demo',
+    dashboard: 'Workspace',
     organization: 'Organization',
     system: 'System',
     user: 'User Management',
@@ -161,7 +166,8 @@ export default {
     notificationsEmptyHint: 'After clearing, new notifications will appear here',
     viewDetails: 'View details',
     viewAllNotifications: 'View all notifications',
-    searchPlaceholder: 'Search menu...',
+    failedToday: 'Failed operations today',
+    searchPlaceholder: 'Search menus, views or actions…',
     noSearchResults: 'No matching menu found',
     menuSearchDialog: 'Menu search',
     menuSearchCollections: 'Menu quick lists',
@@ -241,6 +247,8 @@ export default {
     languageSwitch: 'Language Switch',
     languageSwitchHint: 'Show language switch button in the top navigation bar and login page',
     reset: 'Reset Settings',
+    copyPreferences: 'Copy settings',
+    copyPreferencesHint: 'Paste the copied JSON as the value of defaultPreferences in src/settings.ts.',
     confirmReset: 'Are you sure you want to reset all preferences?',
     colors: {
       blue: 'Daybreak Blue',
@@ -275,7 +283,7 @@ export default {
     verifyRetry: 'Drag farther and try again',
     workspaceLabel: 'Admin Workspace',
     workspaceDescription:
-      'Enter dashboards, organization permissions, menu management, and system settings from one place.',
+      'Access the workspace, organization permissions, menu management, and system settings from one place.',
     gridTitle: 'Unified access and operations console',
     gridSubtitle: 'Start with a traceable, permission-aware admin loop',
     gridLede:
@@ -322,6 +330,7 @@ export default {
     pageUnit: 'pages',
     demoLogSource: 'Source: demo operation logs',
     localHistorySource: 'Last {count} distinct pages on this device, by most recent visit',
+    todayFailures: 'Failed today',
     recentLogs: 'Recent operations',
     openLogs: 'View logs',
     noLogs: 'No operations in the last 7 days',
@@ -417,6 +426,18 @@ export default {
     createSuccess: 'User created successfully',
     resetPassword: 'Reset Password',
     confirmResetPassword: "Are you sure you want to reset this user's password?",
+    exportResults: 'Export results ({count})',
+    exportLimit: 'More than 10,000 records. Narrow the filters before exporting.',
+    importPreview: 'Review import',
+    importReview: 'Ready {valid} · Failed {failed} · Imported {saved}. Only valid rows will be submitted. New users are active.',
+    errorReport: 'Download errors',
+    importValid: 'Import valid rows ({count})',
+    importReady: 'Ready',
+    importErrors: {
+      invalid: 'Invalid fields',
+      duplicate: 'Duplicate in file',
+      rejected: 'Request failed. Check before retrying.',
+    },
     exportSuccess: 'Export successful',
     exportFailed: 'Export failed',
     importSuccess: 'Successfully imported {count} records',
@@ -461,6 +482,7 @@ export default {
     button: 'Button',
     api: 'API',
     createPermission: 'Create Menu',
+    sidebarSource: 'The sidebar uses local routes and account permissions. Changes here do not update it directly.',
     editPermission: 'Edit Menu',
     deletePermission: 'Delete Menu',
     confirmDelete: 'Are you sure you want to delete this menu and its children?',
@@ -1214,6 +1236,7 @@ export default {
     requestMethod: 'Method',
     ipAddress: 'IP Address',
     duration: 'Duration',
+    operationDate: 'Operation date',
     operationTime: 'Operation Time',
     username: 'Username',
     browser: 'Browser',
@@ -1239,7 +1262,7 @@ export default {
       dictionary: 'Dictionary',
       systemLogin: 'System Login',
       profile: 'Profile',
-      dashboard: 'Dashboard',
+      dashboard: 'Workspace',
     },
     loadOperationLogFailed: 'Failed to load operation logs',
     loadLoginLogFailed: 'Failed to load login logs',

@@ -10,6 +10,13 @@ export interface ExportColumn {
   render?: (value: unknown, record: unknown) => string;
 }
 
+function csvCell(value: unknown): string {
+  const text = String(value);
+  // Keep spreadsheet programs from interpreting imported text as formulas.
+  const safe = typeof value === "string" && /^\s*[=+\-@]/.test(text) ? "'" + text : text;
+  return '"' + safe.replace(/"/g, '""') + '"';
+}
+
 /**
  * 导出数据为 CSV 文件
  */
@@ -19,7 +26,7 @@ export function exportToCSV(
   filename: string = "export",
 ) {
   const BOM = "\uFEFF";
-  const header = columns.map((col) => `"${col.title}"`).join(",");
+  const header = columns.map((col) => csvCell(col.title)).join(",");
   const rows = data.map((record) =>
     columns
       .map((col) => {
@@ -27,7 +34,7 @@ export function exportToCSV(
         const value = col.render
           ? col.render(recordObj[col.dataIndex], record)
           : (recordObj[col.dataIndex] ?? "");
-        return `"${String(value).replace(/"/g, '""')}"`;
+        return csvCell(value);
       })
       .join(","),
   );
@@ -40,56 +47,53 @@ export function exportToCSV(
 /**
  * 解析 CSV 文件为数据数组
  */
-export function parseCSV(file: File): Promise<string[][]> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const text = (e.target?.result ?? "").toString().replace(/^\uFEFF/, "");
-        const rows = text.split("\n").filter((row) => row.trim());
-        const result = rows.map((row) => {
-          const cells: string[] = [];
-          let current = "";
-          let inQuotes = false;
-          for (let i = 0; i < row.length; i++) {
-            const char = row[i];
-            if (inQuotes) {
-              if (char === '"' && row[i + 1] === '"') {
-                current += '"';
-                i++;
-              } else if (char === '"') {
-                inQuotes = false;
-              } else {
-                current += char;
-              }
-            } else {
-              if (char === '"') {
-                inQuotes = true;
-              } else if (char === ",") {
-                cells.push(current.trim());
-                current = "";
-              } else {
-                current += char;
-              }
-            }
-          }
-          cells.push(current.trim());
-          return cells;
-        });
-        resolve(result);
-      } catch (err) {
-        reject(err);
+export function parseCSVText(input: string): string[][] {
+  const text = input.replace(/^\uFEFF/, "");
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  let closed = false;
+  for (let i = 0; i <= text.length; i++) {
+    const char = text[i] ?? "\n";
+    if (quoted) {
+      if (char !== '"') field += char;
+      else if (text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else {
+        quoted = false;
+        closed = true;
       }
-    };
-    reader.onerror = reject;
-    reader.readAsText(file, "utf-8");
-  });
+    } else if (char === "," || char === "\r" || char === "\n") {
+      row.push(field.trim());
+      field = "";
+      closed = false;
+      if (char !== ",") {
+        if (row.length > 1 || row[0]) rows.push(row);
+        row = [];
+        if (char === "\r" && text[i + 1] === "\n") i++;
+      }
+    } else if (char === '"' && !field && !closed) {
+      quoted = true;
+    } else if (closed || char === '"') {
+      throw new Error("Unexpected CSV quote");
+    } else {
+      field += char;
+    }
+  }
+  if (quoted) throw new Error("Unclosed CSV quote");
+  return rows;
+}
+
+export async function parseCSV(file: File): Promise<string[][]> {
+  return parseCSVText(await file.text());
 }
 
 /**
  * 导出数据为 JSON 文件
  */
-export function exportToJSON(data: unknown[], filename: string = "export") {
+export function exportToJSON(data: unknown, filename: string = "export") {
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], { type: "application/json;charset=utf-8;" });
   downloadBlob(blob, `${filename}.json`);

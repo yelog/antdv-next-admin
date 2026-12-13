@@ -68,7 +68,7 @@
               <div v-if="searchResults.length > 0">
                 <div
                   v-for="(result, index) in searchResults"
-                  :key="result.path"
+                  :key="result.path + JSON.stringify(result.query)"
                   class="search-item"
                   :class="{ active: index === activeIndex }"
                   @mouseenter="activeIndex = index"
@@ -94,7 +94,7 @@
                       ></span>
                     </span>
                   </button>
-                  <div class="item-actions" @click.stop>
+                  <div v-if="!result.query" class="item-actions" @click.stop>
                     <a-button
                       type="text"
                       size="small"
@@ -221,8 +221,8 @@
 </template>
 
 <script setup lang="ts">
+import type { MenuDestination } from '@/composables/useMenuDestinations';
 import type { MenuSearchView } from '@/types/navigation';
-import type { MenuDestination as SearchItem } from '@/composables/useMenuDestinations';
 
 import {
   ArrowDownOutlined,
@@ -236,6 +236,7 @@ import {
   StarFilled,
   StarOutlined,
 } from '@antdv-next/icons';
+import dayjs from 'dayjs';
 import { match as pinyinMatch } from 'pinyin-pro';
 import { computed, h, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -243,13 +244,16 @@ import { useRouter } from 'vue-router';
 
 import IconView from '@/components/Icon/index.vue';
 import { useMenuDestinations } from '@/composables/useMenuDestinations';
+import { useAuthStore } from '@/stores/auth';
 import { useMenuPreferencesStore } from '@/stores/menuPreferences';
-import {
-  resolveMenuSearchViewShortcut,
-  selectMenuItemsByPaths,
-} from '@/utils/menuPreferences';
+import { resolveMenuSearchViewShortcut, selectMenuItemsByPaths } from '@/utils/menuPreferences';
 import { searchMenuItems } from '@/utils/menuSearch';
+import { listTableViews } from '@/utils/tableViews';
 
+interface SearchItem extends MenuDestination {
+  query?: Record<string, string>;
+}
+const auth = useAuthStore();
 const router = useRouter();
 const { t } = useI18n();
 const menuPreferencesStore = useMenuPreferencesStore();
@@ -331,7 +335,12 @@ const highlightText = (text: string, query: string): string => {
   const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const regex = new RegExp(`(${escapedQuery})`, 'gi');
   if (regex.test(text)) {
-    return text.replace(regex, '<span class="highlight">$1</span>');
+    return text
+      .split(regex)
+      .map((part, i) =>
+        i % 2 ? '<span class="highlight">' + escapeHtml(part) + '</span>' : escapeHtml(part),
+      )
+      .join('');
   }
 
   const matched = pinyinMatch(text, query);
@@ -339,7 +348,9 @@ const highlightText = (text: string, query: string): string => {
     const indexSet = new Set(matched);
     return Array.from(text)
       .map((char, index) =>
-        indexSet.has(index) ? `<span class="highlight">${char}</span>` : escapeHtml(char),
+        indexSet.has(index)
+          ? `<span class="highlight">${escapeHtml(char)}</span>`
+          : escapeHtml(char),
       )
       .join('');
   }
@@ -357,7 +368,22 @@ const resetSearchScroll = (): void => {
 
 const runSearch = (): SearchItem[] => {
   if (!hasSearchQuery.value) return [];
-  return searchMenuItems(searchSource.value, normalizedSearchQuery.value);
+  const items: SearchItem[] = [...searchSource.value];
+  function addAction(path: string, label: string, query: Record<string, string>): void {
+    const parent = searchSource.value.find((item) => item.path === path);
+    if (parent)
+      items.push({ ...parent, title: parent.leafTitle + ' > ' + label, leafTitle: label, query });
+  }
+  if (auth.user) {
+    for (const view of listTableViews(auth.user.id)) addAction(view.path, view.name, view.query);
+    if (auth.hasPermission('system.user.create'))
+      addAction('/organization/user', t('user.createUser'), { action: 'create' });
+    addAction('/system/log', t('layout.failedToday'), {
+      status: 'fail',
+      date: dayjs().format('YYYY-MM-DD'),
+    });
+  }
+  return searchMenuItems(items, normalizedSearchQuery.value);
 };
 
 const handleSearch = (): void => {
@@ -366,11 +392,11 @@ const handleSearch = (): void => {
   resetSearchScroll();
 };
 
-const handleItemClick = (item: Pick<SearchItem, 'path'>): void => {
+const handleItemClick = (item: Pick<SearchItem, 'path' | 'query'>): void => {
   if (isExternalPath(item.path)) {
     window.open(item.path, '_blank', 'noopener,noreferrer');
   } else {
-    void router.push(item.path);
+    void router.push({ path: item.path, query: item.query });
   }
   close();
 };

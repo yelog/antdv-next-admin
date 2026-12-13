@@ -20,7 +20,7 @@
     >
       <template #toolbar-actions>
         <a-space :size="8">
-          <a-button type="primary" @click="handleCreateRoot">
+          <a-button v-if="canCreate" type="primary" @click="handleCreateRoot">
             <PlusOutlined /> {{ $t('permission.createPermission') }}
           </a-button>
           <a-button @click="expandAllRows">{{ $t('permission.expandAll') }}</a-button>
@@ -57,9 +57,9 @@
 import type { LocalizedText, Permission } from '@/types/auth';
 import type { ProFormItem, ProTableColumn } from '@/types/pro';
 
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@antdv-next/icons';
+import { PlusOutlined } from '@antdv-next/icons';
 import { message, Modal } from 'antdv-next';
-import { computed, ref } from 'vue';
+import { computed, h, ref } from 'vue';
 
 import {
   createPermission,
@@ -69,9 +69,11 @@ import {
 } from '@/api/permission';
 import I18nInput from '@/components/I18nInput/index.vue';
 import IconPicker from '@/components/IconPicker/index.vue';
+import SystemActions from '@/components/Common/SystemActions.vue';
 import ProFormModal from '@/components/Pro/ProFormModal/index.vue';
 import ProTable from '@/components/Pro/ProTable/index.vue';
 import { useCrudFormSession } from '@/composables/useCrudFormSession';
+import { useCrudPermissions } from '@/composables/useCrudPermissions';
 import { $t, getLocale } from '@/locales';
 import { useSettingsStore } from '@/stores/settings';
 import { renderIcon } from '@/utils/icon';
@@ -91,7 +93,9 @@ type PermissionFormValues = {
   visible: boolean;
 };
 
-const viewModules = import.meta.glob('/src/views/**/*.vue');
+const viewModules = import.meta.env.MODE === 'starter'
+  ? import.meta.glob(['/src/views/**/*.vue', '!/src/views/examples/**', '!/src/views/about/**'])
+  : import.meta.glob('/src/views/**/*.vue');
 const componentPathOptions = Object.keys(viewModules)
   .map((filePath) => filePath.replace(/^\/src\/views\//, '').replace(/\.vue$/, ''))
   .sort((firstPath, secondPath) => firstPath.localeCompare(secondPath))
@@ -100,6 +104,7 @@ const componentPathOptions = Object.keys(viewModules)
     value: componentPath,
   }));
 
+const { canCreate, canEdit, canDelete } = useCrudPermissions('system.permission');
 const tableRef = ref<{
   refresh: () => void;
 } | null>(null);
@@ -129,7 +134,7 @@ const formValues = ref<PermissionFormValues>(createDefaultFormValues());
 
 const toolbarConfig = computed(() => ({
   title: $t('permission.title'),
-  subTitle: 'ProTable + ProForm',
+  subTitle: $t('permission.sidebarSource'),
   actions: ['refresh', 'density', 'columnSetting'] as Array<
     'refresh' | 'density' | 'columnSetting'
   >,
@@ -276,28 +281,17 @@ const columns = computed((): ProTableColumn[] => [
   {
     title: $t('common.actions'),
     dataIndex: 'action',
-    width: 260,
     fixed: 'right',
-    actions: [
-      {
-        label: $t('common.edit'),
-        icon: EditOutlined,
-        onClick: (record) => handleEdit(record as unknown as Permission),
-      },
-      {
-        label: $t('common.delete'),
-        icon: DeleteOutlined,
-        danger: true,
-        confirm: $t('permission.confirmDelete'),
-        onClick: (record) => handleDelete(record as unknown as Permission),
-      },
-      {
-        label: $t('permission.addChild'),
-        icon: PlusOutlined,
-        hidden: (record) => (record as unknown as Permission).type !== 'menu',
-        onClick: (record) => handleCreateChild(record as unknown as Permission),
-      },
-    ],
+    width: 212,
+    hideInTable: !canEdit.value && !canDelete.value && !canCreate.value,
+    render: (_, record) => {
+      const item = record as unknown as Permission;
+      return h(SystemActions, {
+        edit: canEdit.value ? () => handleEdit(item) : undefined,
+        addChild: canCreate.value && item.type === 'menu' ? () => handleCreateChild(item) : undefined,
+        remove: canDelete.value ? () => handleDelete(item) : undefined,
+      });
+    },
   },
 ]);
 
@@ -517,12 +511,14 @@ const collapseAllRows = () => {
 };
 
 const handleCreateRoot = () => {
+  if (!canCreate.value) return;
   const initialValues = createDefaultFormValues();
   formValues.value = initialValues;
   openCreateForm(initialValues);
 };
 
 const handleCreateChild = (record: Permission) => {
+  if (!canCreate.value) return;
   const initialValues: PermissionFormValues = {
     ...createDefaultFormValues(),
     parentId: record.id,
@@ -533,6 +529,7 @@ const handleCreateChild = (record: Permission) => {
 };
 
 const handleEdit = (record: Permission) => {
+  if (!canEdit.value) return;
   const initialValues: PermissionFormValues = {
     name:
       useI18nName.value
@@ -567,11 +564,17 @@ const handleFormClosed = () => {
   formValues.value = createDefaultFormValues();
 };
 
-const handleDelete = async (record: Permission) => {
+const handleDelete = (record: Permission) => {
+  if (!canDelete.value) return;
   Modal.confirm({
     title: $t('permission.deletePermission'),
     content: $t('permission.confirmDelete'),
+    okText: $t('common.delete'),
+    cancelText: $t('common.cancel'),
+    okButtonProps: { danger: true },
+    autoFocusButton: 'cancel',
     onOk: async () => {
+      if (!canDelete.value) return;
       await deletePermission(record.id);
       message.success($t('common.success'));
       refreshTable();
@@ -587,6 +590,11 @@ const handleFormValuesChange = (values: Record<string, unknown>) => {
 };
 
 const handleSubmit = async (rawValues: Record<string, unknown>) => {
+  if (
+    submitting.value ||
+    !modalVisible.value ||
+    !(editingPermissionId.value ? canEdit.value : canCreate.value)
+  ) return;
   const values = rawValues as PermissionFormValues;
 
   const payload: Partial<Permission> = {

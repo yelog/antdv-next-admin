@@ -1,0 +1,82 @@
+{
+  "slug": "asset-alias",
+  "endpoint": "/asset-aliases",
+  "title": {
+    "zh-CN": "设备别名",
+    "en-US": "Device aliases",
+    "ja-JP": "デバイス別名",
+    "ko-KR": "기기 별칭"
+  },
+  "permission": "system.assetAlias",
+  "key": "id",
+  "page": "page",
+  "size": "limit",
+  "pageSize": 2,
+  "base": 1,
+  "list": "items",
+  "total": "count",
+  "writes": true,
+  "fields": [
+    {
+      "name": "id",
+      "label": {
+        "zh-CN": "编号",
+        "en-US": "ID",
+        "ja-JP": "ID",
+        "ko-KR": "ID"
+      },
+      "filter": "",
+      "column": true,
+      "edit": false,
+      "options": []
+    },
+    {
+      "name": "name",
+      "label": {
+        "zh-CN": "名称",
+        "en-US": "Name",
+        "ja-JP": "名前",
+        "ko-KR": "이름"
+      },
+      "filter": "q",
+      "column": true,
+      "edit": true,
+      "options": []
+    },
+    {
+      "name": "state",
+      "label": {
+        "zh-CN": "状态",
+        "en-US": "Status",
+        "ja-JP": "状態",
+        "ko-KR": "상태"
+      },
+      "filter": "state",
+      "column": true,
+      "edit": true,
+      "options": ["active", "inactive"]
+    }
+  ],
+  "rows": [
+    {
+      "id": "a01",
+      "name": "alpha",
+      "state": "active"
+    },
+    {
+      "id": "a02",
+      "name": "beta",
+      "state": "active"
+    },
+    {
+      "id": "a03",
+      "name": "gamma",
+      "state": "active"
+    },
+    {
+      "id": "a04",
+      "name": "delta",
+      "state": "inactive"
+    }
+  ]
+}

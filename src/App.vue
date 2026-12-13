@@ -22,6 +22,8 @@ import zhCN from 'antdv-next/dist/locale/zh_CN';
 import { computed, h, onMounted, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { isStarter, usesMockData } from './constants/environment';
+import { demoNotifications } from './mock/notifications';
 import { appDefaultSettings } from './settings';
 import { useNotificationStore } from './stores/notification';
 import { useSettingsStore } from './stores/settings';
@@ -31,7 +33,6 @@ import { useWatermarkStore } from './stores/watermark';
 const themeStore = useThemeStore();
 const settingsStore = useSettingsStore();
 const watermarkStore = useWatermarkStore();
-const notificationStore = useNotificationStore();
 const { locale } = useI18n();
 
 const antdLocaleMap = {
@@ -72,7 +73,9 @@ watchEffect(() => {
   });
 });
 
-notificationStore.initNotifications();
+if (usesMockData && !isStarter) {
+  useNotificationStore().initNotifications(demoNotifications());
+}
 
 onMounted(() => {
   // Initialize theme and settings from localStorage

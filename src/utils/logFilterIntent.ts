@@ -76,7 +76,7 @@ const TERMS: Record<FilterValue, LocalizedTerms> = {
   dictionary: ['数据字典|字典', 'dictionary', 'データ辞書|辞書', '데이터 사전|사전'],
   systemLogin: ['系统登录', 'system login', 'システムログイン', '시스템 로그인'],
   profile: ['个人中心', 'profile', 'プロフィール', '프로필|윤곽'],
-  dashboard: ['数据看板|仪表盘', 'dashboard', 'ダッシュボード', '대시보드|계기반'],
+  dashboard: ['工作台|数据看板|仪表盘', 'workspace|dashboard', 'ワークスペース|ダッシュボード', '워크스페이스|대시보드|계기반'],
   login: ['登录', 'login|logins|sign in', 'ログイン', '로그인'],
   logout: ['登出|退出登录', 'logout|logouts|sign out', 'ログアウト', '로그아웃'],
   create: ['新增|创建', 'create|creation|creations', '作成|追加', '생성|만들다'],

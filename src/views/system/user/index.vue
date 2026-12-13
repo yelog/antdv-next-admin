@@ -1,8 +1,9 @@
 <template>
   <div ref="pageRef" class="page-container user-management">
     <ProTable
+      view-key="users"
       ref="tableRef"
-      :columns="columns"
+      :columns="layout.isMobile ? mobileColumns : columns"
       :request="fetchTableData"
       :toolbar="toolbarConfig"
       :search="searchConfig"
@@ -23,22 +24,48 @@
         </div>
       </template>
 
-      <template #toolbar-actions>
+      <template #toolbar-actions="{ params, total, loading }">
         <a-space wrap>
-          <a-upload
-            v-if="canCreate"
-            :show-upload-list="false"
-            accept=".csv"
-            :before-upload="handleImport"
+          <UserImport
+            v-if="canCreate && !layout.isMobile"
+            @imported="tableRef?.refreshWithResult()"
+          />
+          <a-button
+            v-if="!layout.isMobile || !canCreate"
+            :loading="exporting"
+            :disabled="loading || !params || !total"
+            @click="handleExport(params, total)"
           >
-            <a-button> <UploadOutlined /> {{ $t('common.import') }} </a-button>
-          </a-upload>
-          <a-button @click="handleExport">
-            <DownloadOutlined /> {{ $t('common.export') }}
+            <DownloadOutlined /> {{ $t('user.exportResults', { count: total }) }}
           </a-button>
           <a-button v-if="canCreate" type="primary" @click="handleCreate">
             <PlusOutlined /> {{ $t('user.createUser') }}
           </a-button>
+          <a-popover
+            v-if="layout.isMobile && canCreate"
+            v-model:open="transfersOpen"
+            trigger="click"
+            placement="bottom"
+          >
+            <template #content>
+              <a-space direction="vertical">
+                <UserImport
+                  @opened="transfersOpen = false"
+                  @imported="tableRef?.refreshWithResult()"
+                />
+                <a-button
+                  :loading="exporting"
+                  :disabled="loading || !params || !total"
+                  @click="handleExport(params, total)"
+                >
+                  <DownloadOutlined /> {{ $t('user.exportResults', { count: total }) }}
+                </a-button>
+              </a-space>
+            </template>
+            <a-button :aria-expanded="transfersOpen"
+              >{{ $t('common.more') }} <DownOutlined
+            /></a-button>
+          </a-popover>
         </a-space>
       </template>
 
@@ -66,6 +93,14 @@
             </a-button>
           </a-dropdown>
         </a-space>
+        <div v-else-if="column.dataIndex === 'identity'" class="compact-user">
+          <strong>{{ record.username }}</strong>
+          <a-badge
+            :status="record.status === 'active' ? 'success' : 'default'"
+            :text="record.status === 'active' ? $t('user.active') : $t('user.inactive')"
+          />
+          <small>{{ [record.realName, record.roleNames].filter(Boolean).join(' · ') }}</small>
+        </div>
         <strong v-else-if="column.dataIndex === 'username'">{{ text }}</strong>
         <a-badge
           v-else-if="column.dataIndex === 'status'"
@@ -102,7 +137,6 @@
     <ProFormModal
       v-model:open="modalVisible"
       :title="editingUserId ? $t('user.editUser') : $t('user.createUser')"
-      :footer="renderFormFooter"
       :ok-text="$t('common.save')"
       :cancel-text="$t('common.cancel')"
       :confirm-loading="submitting"
@@ -130,13 +164,14 @@ import type {
   ProTableLoadStatus,
   ProTableRequestParams,
   ProTableSearch,
+  ProTableToolbar,
 } from '@/types/pro';
-import type { VNodeChild } from 'vue';
 
-import { PlusOutlined, UploadOutlined, DownloadOutlined } from '@antdv-next/icons';
+import { PlusOutlined, DownloadOutlined, DownOutlined } from '@antdv-next/icons';
 import { App } from 'antdv-next';
 import dayjs from 'dayjs';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 
 import { createUser, deleteUser, getUserList, updateUser } from '@/api/user';
 import ProFormModal from '@/components/Pro/ProFormModal/index.vue';
@@ -144,8 +179,13 @@ import ProTable from '@/components/Pro/ProTable/index.vue';
 import { useCrudFormSession } from '@/composables/useCrudFormSession';
 import { usePermission } from '@/composables/usePermission';
 import { $t } from '@/locales';
-import { exportToCSV, parseCSV } from '@/utils/export';
+import { useAuthStore } from '@/stores/auth';
+import { useLayoutStore } from '@/stores/layout';
+import { exportToCSV } from '@/utils/export';
 import { request } from '@/utils/request';
+
+import { readExportPages } from './transfer';
+import UserImport from './UserImport.vue';
 
 type UserFormValues = {
   username: string;
@@ -158,6 +198,10 @@ type UserFormValues = {
   bio: string;
 };
 
+const layout = useLayoutStore();
+const auth = useAuthStore();
+const route = useRoute();
+const router = useRouter();
 const { can } = usePermission();
 const { message, modal } = App.useApp();
 const canCreate = computed(() => can('system.user.create'));
@@ -185,8 +229,9 @@ const saveFeedback = ref<string>();
 const highlightedUserId = ref<string>();
 let highlightTimer: ReturnType<typeof setTimeout> | undefined;
 
-const toolbarConfig = computed(() => ({
+const toolbarConfig = computed<ProTableToolbar>(() => ({
   title: $t('user.title'),
+  actions: layout.isMobile ? ['!columnSetting', '!density'] : [],
 }));
 
 const moreActions = computed(() => ({
@@ -263,6 +308,13 @@ const columns = computed((): ProTableColumn[] => [
         },
       ]
     : []),
+]);
+
+const mobileColumns = computed<ProTableColumn[]>(() => [
+  { title: $t('user.username'), dataIndex: 'identity', ellipsis: false },
+  ...columns.value
+    .filter((column) => column.dataIndex === 'action')
+    .map((column) => ({ ...column, width: 108, fixed: undefined })),
 ]);
 
 const formItems = computed<ProFormItem[]>(() => [
@@ -355,10 +407,6 @@ function createDefaultFormValues(): UserFormValues {
   };
 }
 
-function renderFormFooter({ originNode }: { originNode: VNodeChild }): VNodeChild {
-  return originNode;
-}
-
 function getUserFilters(params: ProTableRequestParams) {
   return {
     username: typeof params.username === 'string' ? params.username.trim() || undefined : undefined,
@@ -421,6 +469,18 @@ const handleCreate = () => {
   saveFeedback.value = undefined;
   openCreateForm();
 };
+
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.path !== '/organization/user' || route.query.action !== 'create') return;
+    const query = { ...route.query };
+    delete query.action;
+    void router.replace({ path: route.path, query });
+    if (!modalVisible.value) handleCreate();
+  },
+  { immediate: true },
+);
 
 const handleEdit = (record: User) => {
   if (!canEdit.value || submitting.value) return;
@@ -556,10 +616,31 @@ onBeforeUnmount(() => {
 });
 
 // export user data
-const handleExport = async () => {
+const exporting = ref(false);
+const transfersOpen = ref(false);
+async function handleExport(
+  params: ProTableRequestParams | undefined,
+  total: number,
+): Promise<void> {
+  if (!params || !total || exporting.value) return;
+  if (total > 10000) {
+    message.warning($t('user.exportLimit'));
+    return;
+  }
+  const session = auth.session.id;
+  exporting.value = true;
   try {
-    const response = await getUserList({ current: 1, pageSize: 9999 });
-    const list = response.data.list;
+    const list = await readExportPages(
+      async (page) => {
+        if (auth.session.id !== session || !can('system.user.view'))
+          throw new Error('Session changed');
+        return getUserList(page);
+      },
+      getUserFilters(params),
+      total,
+      params.pageSize ?? 10,
+    );
+    if (auth.session.id !== session) return;
     exportToCSV(
       [
         { title: $t('user.username'), dataIndex: 'username' },
@@ -569,7 +650,7 @@ const handleExport = async () => {
         {
           title: $t('user.gender'),
           dataIndex: 'gender',
-          render: (v: unknown) => (v === 'male' ? $t('user.male') : $t('user.female')),
+          render: (v: unknown) => (v ? $t(v === 'male' ? 'user.male' : 'user.female') : ''),
         },
         {
           title: $t('user.status'),
@@ -592,64 +673,42 @@ const handleExport = async () => {
     message.success($t('user.exportSuccess'));
   } catch {
     message.error($t('user.exportFailed'));
+  } finally {
+    exporting.value = false;
   }
-};
-
-// import user data
-const handleImport = async (file: File) => {
-  if (!canCreate.value) return false;
-
-  try {
-    const rows = await parseCSV(file);
-    if (rows.length < 2) {
-      message.warning($t('user.importEmpty'));
-      return false;
-    }
-    const header = rows[0];
-    const findColumn = (label: string, ...aliases: string[]) => {
-      const names = [label.toLowerCase(), ...aliases];
-      return header.findIndex((cell) => names.includes(cell.toLowerCase()));
-    };
-    const usernameIdx = findColumn($t('user.username'), 'username', 'user name', 'user_name');
-    const realNameIdx = findColumn(
-      $t('user.realName'),
-      'name',
-      'real name',
-      'realname',
-      'real_name',
-    );
-    const emailIdx = findColumn($t('user.email'), 'email', 'e-mail');
-
-    if (usernameIdx === -1 || realNameIdx === -1 || emailIdx === -1) {
-      message.error($t('user.importFormatError'));
-      return false;
-    }
-
-    const importTasks = rows
-      .slice(1)
-      .filter((row) => row[usernameIdx])
-      .map((row) =>
-        createUser({
-          username: row[usernameIdx],
-          realName: row[realNameIdx] || '',
-          email: row[emailIdx] || '',
-          status: 'active',
-        }),
-      );
-    const results = await Promise.allSettled(importTasks);
-    const successCount = results.filter(
-      (result) => result.status === 'fulfilled' && result.value.success,
-    ).length;
-    message.success($t('user.importSuccess', { count: successCount }));
-    await tableRef.value?.refreshWithResult();
-  } catch {
-    message.error($t('user.importFailed'));
-  }
-  return false;
-};
+}
 </script>
 
 <style scoped>
+.compact-user {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.compact-user small {
+  flex-basis: 100%;
+  color: var(--color-text-secondary);
+}
+.user-management :deep(.pro-table-main) {
+  border: 0;
+  padding: 0;
+}
+@media (max-width: 767px) {
+  .user-management :deep(.toolbar-right) {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .user-management :deep(.ant-table-cell) {
+    padding-inline: 5px;
+  }
+  .user-management :deep(.ant-table-title) {
+    padding-inline: 8px;
+  }
+}
+
 .user-management :deep(.pro-table-toolbar) {
   height: auto;
   flex-wrap: wrap;

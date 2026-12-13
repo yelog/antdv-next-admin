@@ -15,6 +15,7 @@
         :theme="isDark ? 'dark' : undefined"
         autoresize
         class="pro-chart-canvas"
+        @click="emit('itemClick', $event)"
       />
     </div>
   </div>
@@ -22,6 +23,7 @@
 
 <script setup lang="ts">
 import type { ProChartType } from "@/types/pro";
+import type { ECElementEvent } from "echarts/core";
 
 import { LineChart, BarChart, PieChart, RadarChart } from "echarts/charts";
 import {
@@ -74,6 +76,8 @@ const props = withDefaults(defineProps<Props>(), {
   height: 300,
   loading: false,
 });
+
+const emit = defineEmits<{ itemClick: [params: ECElementEvent] }>();
 
 const themeStore = useThemeStore();
 const settingsStore = useSettingsStore();

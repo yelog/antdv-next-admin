@@ -118,7 +118,7 @@ test('previews and edits operation log filters before running the list query', a
   await page.goto('/system/log');
   const operations = page.getByRole('tabpanel');
   const form = operations.locator('.pro-table-search');
-  const operator = form.getByRole('textbox');
+  const operator = form.getByPlaceholder('请输入操作用户');
   const rows = operations.locator('tbody tr.ant-table-row');
   const total = operations.locator('.ant-pagination-total-text');
   await expect(rows.first()).toBeVisible();
@@ -153,7 +153,7 @@ test('previews and edits operation log filters before running the list query', a
   for (const row of await rows.all()) {
     await expect(row.getByRole('cell', { name: '失败', exact: true })).toBeVisible();
     await expect(row.getByRole('cell', { name: '删除', exact: true })).toBeVisible();
-    await expect(row.getByRole('cell', { name: 'userManagement', exact: true })).toBeVisible();
+    await expect(row.getByRole('cell', { name: '用户管理', exact: true })).toBeVisible();
   }
 
   await start.click();
@@ -202,7 +202,7 @@ test('keeps the filtered user table until its tab is closed', async ({ page }) =
 
   const tabs = page.locator('.tab-bar');
   const usersTab = tabs.getByRole('tab', { name: /用户管理/ });
-  await tabs.getByRole('tab', { name: /数据看板/ }).click();
+  await tabs.getByRole('tab', { name: /工作台/ }).click();
   await expect(page).toHaveURL('/dashboard');
   await usersTab.click();
   await expect(username).toHaveValue('manager');
@@ -229,7 +229,7 @@ test('keeps unsaved state on a page under nested menu groups', async ({ page }) 
   const username = page.locator('#main-content').getByPlaceholder('请输入用户名');
   await username.fill('demo-draft');
   const tabs = page.locator('.tab-bar');
-  await tabs.getByRole('tab', { name: /数据看板/ }).click();
+  await tabs.getByRole('tab', { name: /工作台/ }).click();
   await expect(page).toHaveURL('/dashboard');
   await tabs.getByRole('tab', { name: /表单示例/ }).click();
   await expect(username).toHaveValue('demo-draft');
@@ -238,7 +238,7 @@ test('keeps unsaved state on a page under nested menu groups', async ({ page }) 
 test('shows the dashboard and limited menu for the regular demo user', async ({ page }) => {
   await signIn(page, 'user');
   const sidebar = page.locator('.sidebar-menu');
-  await expect(sidebar.getByRole('menuitem', { name: /数据看板/ })).toBeVisible();
+  await expect(sidebar.getByRole('menuitem', { name: /工作台/ })).toBeVisible();
   await expect(sidebar.getByRole('menuitem', { name: /组织权限/ })).toHaveCount(0);
   await expect(page.locator('.dashboard-container canvas').first()).toBeVisible();
 });

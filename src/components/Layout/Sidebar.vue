@@ -354,7 +354,7 @@ watch(
     .sidebar-menu {
       :deep(.ant-menu-item),
       :deep(.ant-menu-submenu-title) {
-        color: rgba(0, 0, 0, 0.85) !important;
+        color: var(--color-text-primary) !important;
       }
 
       :deep(.ant-menu-item .ant-menu-title-content),
@@ -367,17 +367,17 @@ watch(
 
       :deep(.ant-menu-item:hover),
       :deep(.ant-menu-submenu-title:hover) {
-        color: rgba(0, 0, 0, 0.88) !important;
-        background: #f5f7fa !important;
+        color: var(--color-text-primary) !important;
+        background: var(--color-fill-quaternary) !important;
       }
 
       :deep(.ant-menu-item-selected) {
-        color: var(--color-primary) !important;
-        background: var(--color-primary-bg) !important;
+        color: color-mix(in srgb, var(--color-primary) 32%, var(--color-text-primary)) !important;
+        background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-container)) !important;
       }
 
       :deep(.ant-menu-submenu-selected > .ant-menu-submenu-title) {
-        color: var(--color-primary) !important;
+        color: color-mix(in srgb, var(--color-primary) 32%, var(--color-text-primary)) !important;
       }
     }
   }

@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
+import * as menuIcons from '@/components/Icon/menuIcons';
+import { basicRoutes, asyncRoutes } from '@/router/routes';
+import { flattenRoutes } from '@/router/utils';
 import { parseIconName } from '@/utils/iconName';
 
 describe('route icon protocol', () => {
+  it('renders built-in Antdv menu icons without fetching the complete catalogue', () => {
+    for (const route of flattenRoutes([...basicRoutes, ...asyncRoutes])) {
+      const icon = parseIconName(route.meta?.icon);
+      if (icon?.kind === 'antdv-next') {
+        expect(Object.hasOwn(menuIcons, icon.value), route.path).toBe(true);
+      }
+    }
+  });
+
   it('keeps legacy bare Antdv icon names compatible', () => {
     expect(parseIconName('DashboardOutlined')).toEqual({
       kind: 'antdv-next',

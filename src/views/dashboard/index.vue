@@ -34,12 +34,33 @@
           <div class="period-total">
             <strong>{{ numberFormat.format(trendTotal) }}</strong>
             <span>{{ t(canReadLogs ? 'dashboard.logUnit' : 'dashboard.pageUnit') }}</span>
+            <RouterLink
+              v-if="canReadLogs"
+              class="text-action failure-link"
+              :to="{ path: '/system/log', query: { date: dateKey, status: 'fail' } }"
+            >
+              {{ t('dashboard.todayFailures') }}<ArrowRightOutlined aria-hidden="true" />
+            </RouterLink>
           </div>
           <div class="chart-frame" aria-hidden="true">
-            <ProChart type="bar" :data="chartData" :height="181" :option="chartOption" />
+            <ProChart
+              type="bar"
+              :data="chartData"
+              :height="181"
+              :option="chartOption"
+              @item-click="openDayLogs"
+            />
           </div>
-          <ul class="sr-only" :aria-label="trendTitle">
-            <li v-for="day in chartData" :key="day.name">{{ day.name }} · {{ day.value }}</li>
+          <ul class="trend-days" :aria-label="trendTitle">
+            <li v-for="day in days" :key="day.date">
+              <RouterLink
+                v-if="canReadLogs"
+                :to="{ path: '/system/log', query: { date: day.date } }"
+              >
+                {{ day.date }} · {{ day.value }} {{ t('dashboard.logUnit') }}
+              </RouterLink>
+              <template v-else>{{ day.date }} · {{ day.value }}</template>
+            </li>
           </ul>
         </div>
         <p v-else class="panel-state">
@@ -60,20 +81,29 @@
         </div>
         <ol v-if="activity?.recent.length" class="recent-list">
           <li v-for="log in activity.recent" :key="log.id">
-            <span class="event-icon" :class="{ 'has-error': log.status === 'fail' }">
-              <ExclamationCircleOutlined v-if="log.status === 'fail'" aria-hidden="true" />
-              <FileTextOutlined v-else aria-hidden="true" />
-            </span>
-            <div class="event-label">
-              <strong
-                >{{ te(`log.modules.${log.module}`) ? t(`log.modules.${log.module}`) : log.module }}
-                · {{ t(`log.actionTypes.${log.action}`) }}</strong
-              >
-              <small>{{ log.username }} · {{ t(`log.${log.status}`) }}</small>
-            </div>
-            <time :datetime="dayjs(log.createTime).format()">{{
-              formatLogTime(log.createTime)
-            }}</time>
+            <RouterLink
+              :to="{
+                path: '/system/log',
+                query: { date: dayjs(log.createTime).format('YYYY-MM-DD'), status: log.status },
+              }"
+            >
+              <span class="event-icon" :class="{ 'has-error': log.status === 'fail' }">
+                <ExclamationCircleOutlined v-if="log.status === 'fail'" aria-hidden="true" />
+                <FileTextOutlined v-else aria-hidden="true" />
+              </span>
+              <div class="event-label">
+                <strong
+                  >{{
+                    te(`log.modules.${log.module}`) ? t(`log.modules.${log.module}`) : log.module
+                  }}
+                  · {{ t(`log.actionTypes.${log.action}`) }}</strong
+                >
+                <small>{{ log.username }} · {{ t(`log.${log.status}`) }}</small>
+              </div>
+              <time :datetime="dayjs(log.createTime).format()">{{
+                formatLogTime(log.createTime)
+              }}</time>
+            </RouterLink>
           </li>
         </ol>
         <p v-else class="panel-state">
@@ -130,7 +160,7 @@ import {
   watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 
 import { getOperationLogList } from '@/api/log';
 import { getRoleList } from '@/api/role';
@@ -151,6 +181,7 @@ import {
 
 const ProChart = defineAsyncComponent(() => import('@/components/Pro/ProChart/index.vue'));
 const { t, te, locale } = useI18n();
+const router = useRouter();
 const auth = useAuthStore();
 const theme = useThemeStore();
 const preferences = useMenuPreferencesStore();
@@ -258,10 +289,17 @@ const chartOption = computed(() => ({
       name: t(canReadLogs.value ? 'dashboard.logUnit' : 'dashboard.pageUnit'),
       data: chartData.value.map((item) => item.value),
       barMaxWidth: 34,
+      cursor: canReadLogs.value ? 'pointer' : 'default',
       itemStyle: { borderRadius: [3, 3, 0, 0] },
     },
   ],
 }));
+
+function openDayLogs({ dataIndex }: { dataIndex: number }): void {
+  const day = days.value[dataIndex];
+  if (!canReadLogs.value || !day) return;
+  void router.push({ path: '/system/log', query: { date: day.date } });
+}
 
 function formatLogTime(value: string): string {
   const time = dayjs(value);
@@ -436,6 +474,7 @@ onBeforeUnmount(() => {
 }
 .period-total {
   display: flex;
+  flex-wrap: wrap;
   gap: 7px;
   align-items: baseline;
   margin-top: 16px;
@@ -447,6 +486,23 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: var(--workspace-muted);
 }
+.failure-link {
+  margin-inline-start: auto;
+}
+.trend-days:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.trend-days {
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
 .chart-frame {
   min-height: 181px;
 }
@@ -457,11 +513,14 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 .recent-list li {
+  border-top: 1px solid var(--workspace-line);
+}
+.recent-list a {
+  color: inherit;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 8px 0;
-  border-top: 1px solid var(--workspace-line);
 }
 .event-icon {
   color: var(--workspace-muted);
@@ -500,6 +559,8 @@ onBeforeUnmount(() => {
   color: inherit;
   border-radius: 6px;
 }
+.recent-list a:hover,
+.recent-list a:focus-visible,
 .shortcuts a:hover,
 .shortcuts a:focus-visible {
   background: var(--color-bg-layout);
@@ -528,6 +589,7 @@ onBeforeUnmount(() => {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.recent-list a:focus-visible,
 .text-action:focus-visible,
 .shortcuts a:focus-visible {
   outline: 2px solid var(--color-primary);

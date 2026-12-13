@@ -1,4 +1,4 @@
-import type { ApiResponse } from '@/types/api';
+import type { ApiResponse, PageResult } from '@/types/api';
 import type {
   OperationLog,
   LoginLog,
@@ -27,28 +27,18 @@ export async function proposeOperationLogFilters(
 /**
  * 获取操作日志列表
  */
-export function getOperationLogList(params: OperationLogQueryParams): Promise<
-  ApiResponse<{
-    list: OperationLog[];
-    total: number;
-    page: number;
-    pageSize: number;
-  }>
-> {
+export function getOperationLogList(
+  params: OperationLogQueryParams,
+): Promise<ApiResponse<PageResult<OperationLog>>> {
   return request.get('/log/operation/list', { params });
 }
 
 /**
  * 获取登录日志列表
  */
-export function getLoginLogList(params: LoginLogQueryParams): Promise<
-  ApiResponse<{
-    list: LoginLog[];
-    total: number;
-    page: number;
-    pageSize: number;
-  }>
-> {
+export function getLoginLogList(
+  params: LoginLogQueryParams,
+): Promise<ApiResponse<PageResult<LoginLog>>> {
   return request.get('/log/login/list', { params });
 }
 

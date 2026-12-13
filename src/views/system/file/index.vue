@@ -42,19 +42,10 @@
             t(`file.storageType.${record.storage}`)
           }}</a-tag>
         </template>
-        <template v-if="column.key === 'action'">
-          <a-space :size="4">
-            <a-button
-              type="link"
-              size="small"
-              danger
-              @click="handleDelete(record)"
-            >
-              <template #icon><DeleteOutlined /></template>
-              {{ t("file.delete") }}
-            </a-button>
-          </a-space>
-        </template>
+        <SystemActions
+          v-if="column.key === 'action'"
+          :remove="canDelete ? () => handleDelete(record) : undefined"
+        />
       </template>
     </ProTable>
   </div>
@@ -65,7 +56,6 @@ import type { SysFile } from "@/types/file";
 import type { ProFormItem, ProTableColumn } from "@/types/pro";
 
 import {
-  DeleteOutlined,
   FileImageOutlined,
   VideoCameraOutlined,
   FilePdfOutlined,
@@ -80,9 +70,13 @@ import { ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { getFileList, deleteFile } from "@/api/file";
+import SystemActions from "@/components/Common/SystemActions.vue";
 import ProTable from "@/components/Pro/ProTable/index.vue";
+import { usePermission } from "@/composables/usePermission";
 
 const { t } = useI18n();
+const { can } = usePermission();
+const canDelete = computed(() => can("system.file.delete"));
 const refreshKey = ref(0);
 
 const storageColor: Record<string, string> = {
@@ -192,6 +186,7 @@ const columns = computed<ProTableColumn[]>(() => [
     title: t("file.action"),
     dataIndex: "action",
     key: "action",
+    hideInTable: !canDelete.value,
     width: 100,
     fixed: "right",
   },
@@ -220,10 +215,15 @@ const loadFileList = async (params: Record<string, unknown>) => {
 };
 
 const handleDelete = (record: SysFile) => {
+  if (!canDelete.value) return;
   Modal.confirm({
     title: t("file.confirmDelete"),
     content: t("file.confirmDeleteContent", { name: record.originalName }),
+    okText: t("common.delete"),
+    okButtonProps: { danger: true },
+    autoFocusButton: "cancel",
     onOk: async () => {
+      if (!canDelete.value) return;
       try {
         const response = await deleteFile(record.id);
         if (response.code === 200) {

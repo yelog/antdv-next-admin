@@ -5,8 +5,13 @@
       <div class="settings-section">
         <h4>{{ $t('settings.themeColor') }}</h4>
         <div class="color-picker">
-          <div
+          <button
             v-for="color in PRESET_COLORS"
+            type="button"
+            :aria-label="$t('settings.colors.' + color.value)"
+            :aria-pressed="
+              settingsStore.primaryColor === color.value && !settingsStore.customPrimaryColor
+            "
             :key="color.value"
             :class="[
               'color-item',
@@ -21,14 +26,16 @@
             <CheckOutlined
               v-if="settingsStore.primaryColor === color.value && !settingsStore.customPrimaryColor"
             />
-          </div>
+          </button>
           <a-color-picker
             :value="settingsStore.primaryColorHex"
             value-format="hex"
             :presets="colorPresets"
             @update:value="settingsStore.setCustomPrimaryColor"
           >
-            <div
+            <button
+              type="button"
+              :aria-label="$t('settings.themeColor')"
               :class="[
                 'color-item',
                 'color-picker-trigger',
@@ -37,7 +44,7 @@
             >
               <CheckOutlined v-if="settingsStore.customPrimaryColor" />
               <span v-else class="picker-icon">+</span>
-            </div>
+            </button>
           </a-color-picker>
         </div>
       </div>
@@ -111,6 +118,10 @@
 
       <!-- Actions -->
       <div class="settings-actions">
+        <a-button block type="primary" @click="copyPreferences">
+          <CopyOutlined /> {{ $t('settings.copyPreferences') }}
+        </a-button>
+        <p class="copy-hint">{{ $t('settings.copyPreferencesHint') }}</p>
         <a-button block @click="handleReset">
           {{ $t('settings.reset') }}
         </a-button>
@@ -120,36 +131,51 @@
 </template>
 
 <script setup lang="ts">
+import type { AppPreferences } from '@/settings';
 import type { PrimaryColor } from '@/types/layout';
 
-import { CheckOutlined } from '@antdv-next/icons';
+import { CheckOutlined, CopyOutlined } from '@antdv-next/icons';
 import { App } from 'antdv-next';
 import { computed, watch } from 'vue';
 
 import { $t } from '@/locales';
+import { defaultPreferences } from '@/settings';
 import { useLayoutStore } from '@/stores/layout';
-import { useSettingsStore } from '@/stores/settings';
+import { PRIMARY_COLOR_HEX_MAP, useSettingsStore } from '@/stores/settings';
+import { useThemeStore } from '@/stores/theme';
+import { copyToClipboard } from '@/utils/helpers';
 
 const visible = defineModel<boolean>('open', { default: false });
 const settingsStore = useSettingsStore();
 const layoutStore = useLayoutStore();
-const { modal } = App.useApp();
+const themeStore = useThemeStore();
+const { modal, message } = App.useApp();
 
-const PRESET_COLORS: Array<{ value: PrimaryColor; hex: string }> = [
-  { value: 'blue', hex: '#1890ff' },
-  { value: 'green', hex: '#52c41a' },
-  { value: 'purple', hex: '#722ed1' },
-  { value: 'red', hex: '#f5222d' },
-  { value: 'orange', hex: '#fa8c16' },
-  { value: 'cyan', hex: '#13c2c2' },
-];
+const PRESET_COLORS = (Object.keys(PRIMARY_COLOR_HEX_MAP) as PrimaryColor[]).map((value) => ({
+  value,
+  hex: PRIMARY_COLOR_HEX_MAP[value],
+}));
 
-const colorPresets = [
-  {
-    label: 'Preset Colors',
-    colors: PRESET_COLORS.map((c) => c.hex),
-  },
-];
+const colorPresets = computed(() => [
+  { label: $t('settings.themeColor'), colors: PRESET_COLORS.map((color) => color.hex) },
+]);
+
+async function copyPreferences(): Promise<void> {
+  const preferences: AppPreferences = {
+    themeMode: themeStore.mode,
+    primaryColor: settingsStore.primaryColor,
+    customPrimaryColor: settingsStore.customPrimaryColor,
+    sidebarTheme: settingsStore.sidebarTheme,
+    layoutMode: settingsStore.layoutMode,
+    pageAnimation: settingsStore.pageAnimation,
+    grayMode: settingsStore.grayMode,
+    rememberTabState: settingsStore.rememberTabState,
+    showLanguageSwitch: settingsStore.showLanguageSwitch,
+  };
+  const copied = await copyToClipboard(JSON.stringify(preferences, null, 2));
+  if (copied) message.success($t('common.copySuccess'));
+  else message.error($t('common.copyFailed'));
+}
 
 const pageAnimationOptions = computed(() => [
   { label: $t('settings.fade'), value: 'fade' },
@@ -203,6 +229,7 @@ const handleReset = () => {
     title: $t('settings.confirmReset'),
     onOk: () => {
       settingsStore.resetSettings();
+      themeStore.setTheme(defaultPreferences.themeMode, { withTransition: false });
       layoutStore.setAiEntryVisible(true);
       layoutStore.setAiCollabEnabled(false);
     },
@@ -284,6 +311,13 @@ const handleLanguageSwitchChange = (checked: boolean) => {
       font-size: var(--font-size-xs);
       color: var(--color-text-muted);
     }
+  }
+
+  .copy-hint {
+    margin: var(--spacing-sm) 0 var(--spacing-md);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
   }
 
   .settings-actions {

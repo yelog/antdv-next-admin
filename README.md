@@ -35,6 +35,26 @@ npm run dev
 
 开发服务默认运行在 `http://localhost:3000`。
 
+| 目标 | 开发 | 构建 |
+| --- | --- | --- |
+| 直接开始业务项目，保留工作台、权限和系统管理 | `npm run dev:starter` | `npm run build:starter`，使用真实 API，输出到 `dist-starter/` |
+| 浏览全部示例，使用页面生成器 | `npm run dev` | `npm run build`，使用真实 API，输出到 `dist/` |
+| 发布独立的静态演示 | 本地使用 `npm run preview` 预览已构建的 Demo | `npm run build:demo`，使用浏览器 Mock，输出到 `dist/` |
+
+从完整版本的「示例中心 → 快速开始 → 页面生成器」粘贴脱敏分页响应或 OpenAPI 3 JSON。核对字段和权限，下载配置即可预览 Vue 页面、API、路由与四语、两套 Mock 和测试。运行下面的命令试用设备别名样例，只有显式添加 `--write` 才会创建文件。
+
+```bash
+npm run generate:page -- src/views/examples/generator/asset-alias.json
+```
+
+[页面生成器与验收步骤](docs/page-generator.md) · [切换真实后端与 ContiNew 用户分页示例](docs/integration.md)
+
+## 工作台与日常操作
+
+- 从工作台的趋势图或失败记录进入操作日志。保存「今天」的筛选后，可在下次访问时按当天日期打开。用 `Ctrl/⌘ + K` 搜索视图名，也可以搜索「创建用户」或当日失败日志。入口按权限展示。
+- 用户管理和操作日志可以保存个人视图。列设置与允许的筛选条件按当前账号和页面保存在本机。用户名、邮箱不会进入视图配置和分享链接。复制筛选链接只携带允许分享的字段。
+- 用户导出使用上一次成功查询的全部匹配结果，最多 10,000 条。分页总数发生变化、缺行或主键重复时中止。导入 CSV 先检查用户名、真实姓名和邮箱，确认后只提交有效行，可下载失败明细。手机端在「更多」中找到导入和导出。
+
 常用验证命令:
 
 ```bash
@@ -239,7 +259,7 @@ interface ApiResponse<T> {
 
 ## Mock 数据
 
-开发环境通过 `vite-plugin-mock-dev-server` 提供 `/api` 前缀的 Mock 接口。在线 Demo 模式由 `VITE_DEMO_MODE=true` 启用浏览器端 Mock，并兜底拦截未显式覆盖的 `/api/*` 请求，避免 GitHub Pages 等静态站点请求不存在的后端接口。
+开发环境通过 `vite-plugin-mock-dev-server` 提供 `/api` 前缀的 Mock 接口。关闭 `VITE_USE_MOCK` 后可用 `DEV_API_PROXY_TARGET` 配置开发代理，开发 Mock 和代理不会进入静态预览。在线 Demo 由 `VITE_DEMO_MODE=true` 启用浏览器端 Mock，默认兼容未注册的请求。设置 `VITE_STRICT_MOCK=true` 时，未注册接口返回业务错误码 404。Playwright 回归默认启用严格模式。
 
 已覆盖模块:
 

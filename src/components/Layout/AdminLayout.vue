@@ -226,9 +226,10 @@ import Header from './Header.vue';
 import Sidebar from './Sidebar.vue';
 import TabBar from './TabBar.vue';
 
-const AICollabPanel = isDemoBuild
-  ? defineAsyncComponent(() => import('./AICollabPanel.vue'))
-  : null;
+const AICollabPanel =
+  import.meta.env.MODE !== 'starter' && import.meta.env.VITE_DEMO_MODE === 'true'
+    ? defineAsyncComponent(() => import('./AICollabPanel.vue'))
+    : null;
 
 type HorizontalMenuItems = NonNullable<MenuProps['items']>;
 

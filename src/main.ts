@@ -2,7 +2,6 @@ import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 
 import App from './App.vue';
-import { isDemoBuild } from './constants/environment';
 import { setupDirectives } from './directives';
 import i18n from './locales';
 import router from './router';
@@ -33,7 +32,8 @@ function restoreGitHubPagesRedirect() {
 }
 
 async function bootstrap() {
-  if (isDemoBuild) {
+  // Keep the mode checks at the import site so non-demo packages omit the mock chunk.
+  if (import.meta.env.MODE !== 'starter' && import.meta.env.VITE_DEMO_MODE === 'true') {
     const { setupBrowserMock } = await import('./mock/browser');
     setupBrowserMock(service);
   }

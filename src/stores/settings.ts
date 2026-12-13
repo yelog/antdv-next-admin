@@ -9,7 +9,8 @@ import { generate } from "@ant-design/colors";
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref } from "vue";
 
-const DEFAULT_PAGE_ANIMATION: PageAnimation = "fade";
+import { defaultPreferences } from "@/settings";
+
 const PAGE_ANIMATION_VALUES: Set<string> = new Set([
   "fade",
   "slide-left",
@@ -21,7 +22,7 @@ const PAGE_ANIMATION_VALUES: Set<string> = new Set([
   "none",
 ]);
 
-const PRIMARY_COLOR_HEX_MAP: Record<PrimaryColor, string> = {
+export const PRIMARY_COLOR_HEX_MAP: Record<PrimaryColor, string> = {
   blue: "#1890ff",
   green: "#52c41a",
   purple: "#722ed1",
@@ -31,7 +32,7 @@ const PRIMARY_COLOR_HEX_MAP: Record<PrimaryColor, string> = {
 };
 
 const isPrimaryColor = (color: string): color is PrimaryColor =>
-  color in PRIMARY_COLOR_HEX_MAP;
+  Object.hasOwn(PRIMARY_COLOR_HEX_MAP, color);
 
 const clearCustomPrimaryColorStyles = () => {
   const rootStyle = document.documentElement.style;
@@ -43,23 +44,23 @@ const clearCustomPrimaryColorStyles = () => {
 
 export const useSettingsStore = defineStore("settings", () => {
   // State
-  const primaryColor = ref<PrimaryColor>("blue");
-  const customPrimaryColor = ref<string>("");
+  const primaryColor = ref(defaultPreferences.primaryColor);
+  const customPrimaryColor = ref(defaultPreferences.customPrimaryColor);
   const primaryColorHex = computed(
     () => customPrimaryColor.value || PRIMARY_COLOR_HEX_MAP[primaryColor.value],
   );
-  const sidebarTheme = ref<SidebarTheme>("light");
-  const layoutMode = ref<LayoutMode>("vertical");
-  const pageAnimation = ref<PageAnimation>(DEFAULT_PAGE_ANIMATION);
+  const sidebarTheme = ref(defaultPreferences.sidebarTheme);
+  const layoutMode = ref(defaultPreferences.layoutMode);
+  const pageAnimation = ref(defaultPreferences.pageAnimation);
   const motionQuery =
     typeof window === "undefined" ? undefined : window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const prefersReducedMotion = ref(motionQuery?.matches ?? false);
   const effectivePageAnimation = computed<PageAnimation>(() =>
     prefersReducedMotion.value ? "none" : pageAnimation.value,
   );
-  const grayMode = ref(false);
-  const rememberTabState = ref(true);
-  const showLanguageSwitch = ref(true);
+  const grayMode = ref(defaultPreferences.grayMode);
+  const rememberTabState = ref(defaultPreferences.rememberTabState);
+  const showLanguageSwitch = ref(defaultPreferences.showLanguageSwitch);
 
   if (motionQuery) {
     const updateReducedMotion = (event: MediaQueryListEvent): void => {
@@ -70,18 +71,22 @@ export const useSettingsStore = defineStore("settings", () => {
   }
 
   // Actions
-  const setPrimaryColor = (color: PrimaryColor) => {
+  const applyPrimaryColor = (color: PrimaryColor) => {
     primaryColor.value = color;
     customPrimaryColor.value = "";
     const hex = PRIMARY_COLOR_HEX_MAP[color];
     clearCustomPrimaryColorStyles();
     document.documentElement.setAttribute("data-primary-color", color);
     document.documentElement.style.setProperty("--ant-primary-color", hex);
+  };
+
+  const setPrimaryColor = (color: PrimaryColor) => {
+    applyPrimaryColor(color);
     localStorage.setItem("app-primary-color", color);
     localStorage.removeItem("app-custom-primary-color");
   };
 
-  const setCustomPrimaryColor = (hex: string) => {
+  const applyCustomPrimaryColor = (hex: string) => {
     customPrimaryColor.value = hex;
     document.documentElement.removeAttribute("data-primary-color");
 
@@ -99,7 +104,10 @@ export const useSettingsStore = defineStore("settings", () => {
         color,
       );
     });
+  };
 
+  const setCustomPrimaryColor = (hex: string) => {
+    applyCustomPrimaryColor(hex);
     localStorage.setItem("app-custom-primary-color", hex);
   };
 
@@ -135,13 +143,16 @@ export const useSettingsStore = defineStore("settings", () => {
   };
 
   const resetSettings = () => {
-    setPrimaryColor("blue");
-    setSidebarTheme("dark");
-    setLayoutMode("vertical");
-    setPageAnimation(DEFAULT_PAGE_ANIMATION);
-    setGrayMode(false);
-    setRememberTabState(true);
-    setShowLanguageSwitch(true);
+    setPrimaryColor(defaultPreferences.primaryColor);
+    if (defaultPreferences.customPrimaryColor) {
+      setCustomPrimaryColor(defaultPreferences.customPrimaryColor);
+    }
+    setSidebarTheme(defaultPreferences.sidebarTheme);
+    setLayoutMode(defaultPreferences.layoutMode);
+    setPageAnimation(defaultPreferences.pageAnimation);
+    setGrayMode(defaultPreferences.grayMode);
+    setRememberTabState(defaultPreferences.rememberTabState);
+    setShowLanguageSwitch(defaultPreferences.showLanguageSwitch);
   };
 
   const initSettings = () => {
@@ -150,12 +161,8 @@ export const useSettingsStore = defineStore("settings", () => {
     const savedCustomPrimaryColor = localStorage.getItem(
       "app-custom-primary-color",
     );
-    const savedSidebarTheme = localStorage.getItem(
-      "app-sidebar-theme",
-    ) as SidebarTheme;
-    const savedLayoutMode = localStorage.getItem(
-      "app-layout-mode",
-    ) as LayoutMode;
+    const savedSidebarTheme = localStorage.getItem("app-sidebar-theme");
+    const savedLayoutMode = localStorage.getItem("app-layout-mode");
     const savedPageAnimation = localStorage.getItem(
       "app-page-animation",
     ) as PageAnimation;
@@ -167,18 +174,29 @@ export const useSettingsStore = defineStore("settings", () => {
       "app-show-language-switch",
     );
 
-    if (savedCustomPrimaryColor) {
-      setCustomPrimaryColor(savedCustomPrimaryColor);
-    } else if (savedPrimaryColor && isPrimaryColor(savedPrimaryColor)) {
-      setPrimaryColor(savedPrimaryColor);
+    if (savedPrimaryColor && isPrimaryColor(savedPrimaryColor)) {
+      primaryColor.value = savedPrimaryColor;
+      customPrimaryColor.value = "";
     }
-    if (savedSidebarTheme) setSidebarTheme(savedSidebarTheme);
-    if (savedLayoutMode) setLayoutMode(savedLayoutMode);
+    if (savedCustomPrimaryColor) customPrimaryColor.value = savedCustomPrimaryColor;
+    if (typeof document !== "undefined") {
+      if (customPrimaryColor.value) applyCustomPrimaryColor(customPrimaryColor.value);
+      else applyPrimaryColor(primaryColor.value);
+    }
+    if (savedSidebarTheme === "light" || savedSidebarTheme === "dark") {
+      sidebarTheme.value = savedSidebarTheme;
+    }
+    if (savedLayoutMode === "horizontal" || savedLayoutMode === "vertical") {
+      layoutMode.value = savedLayoutMode;
+    }
     if (savedPageAnimation && PAGE_ANIMATION_VALUES.has(savedPageAnimation)) {
-      setPageAnimation(savedPageAnimation);
+      pageAnimation.value = savedPageAnimation;
     }
-    if (savedGrayMode) setGrayMode(savedGrayMode === "true");
-    rememberTabState.value = savedRememberTabState !== "false";
+    if (savedGrayMode !== null) grayMode.value = savedGrayMode === "true";
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("gray-mode", grayMode.value);
+    }
+    if (savedRememberTabState !== null) rememberTabState.value = savedRememberTabState !== "false";
     if (savedShowLanguageSwitch !== null) {
       showLanguageSwitch.value = savedShowLanguageSwitch !== "false";
     }

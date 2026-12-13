@@ -233,7 +233,7 @@ const loadAntdvIcons = async () => {
     return antdvIconsLoadPromise;
   }
 
-  antdvIconsLoadPromise = import('@antdv-next/icons').then((icons) => {
+  antdvIconsLoadPromise = import('@antdv-next/icons/all').then((icons) => {
     antdvIconNames.value = Object.keys(icons)
       .filter((name) => /(Outlined|Filled|TwoTone)$/.test(name))
       .map((name) => `antdv-next:${name}`);

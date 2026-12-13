@@ -1,4 +1,36 @@
+import type {
+  LayoutMode,
+  PageAnimation,
+  PrimaryColor,
+  SidebarTheme,
+  ThemeMode,
+} from '@/types/layout';
 import type { ProTableSearch } from '@/types/pro';
+
+export interface AppPreferences {
+  themeMode: ThemeMode;
+  primaryColor: PrimaryColor;
+  customPrimaryColor: string;
+  sidebarTheme: SidebarTheme;
+  layoutMode: LayoutMode;
+  pageAnimation: PageAnimation;
+  grayMode: boolean;
+  rememberTabState: boolean;
+  showLanguageSwitch: boolean;
+}
+
+// Replace this object with the JSON copied from the settings drawer.
+export const defaultPreferences: AppPreferences = {
+  themeMode: 'system',
+  primaryColor: 'blue',
+  customPrimaryColor: '',
+  sidebarTheme: 'light',
+  layoutMode: 'vertical',
+  pageAnimation: 'fade',
+  grayMode: false,
+  rememberTabState: true,
+  showLanguageSwitch: true,
+};
 
 export type ProTableDensity = 'large' | 'medium' | 'middle' | 'small' | 'smal';
 export type ProTableHeight = '100%' | 'auto' | string | number;

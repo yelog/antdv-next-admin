@@ -13,7 +13,7 @@
       row-key="id"
     >
       <template #toolbar-actions>
-        <a-button type="primary" @click="handleCreate">
+        <a-button v-if="canCreate" type="primary" @click="handleCreate">
           <PlusOutlined /> {{ $t('role.createRole') }}
         </a-button>
       </template>
@@ -41,15 +41,17 @@ import type { Permission, Role } from '@/types/auth';
 import type { ProFormItem, ProTableColumn } from '@/types/pro';
 import type { TreeSelectProps } from 'antdv-next';
 
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@antdv-next/icons';
+import { PlusOutlined } from '@antdv-next/icons';
 import { message, Modal, Tag } from 'antdv-next';
 import { computed, h, onMounted, ref } from 'vue';
 
 import { getPermissionTree } from '@/api/permission';
 import { createRole, deleteRole, getRoleList, updateRole } from '@/api/role';
+import SystemActions from '@/components/Common/SystemActions.vue';
 import ProFormModal from '@/components/Pro/ProFormModal/index.vue';
 import ProTable from '@/components/Pro/ProTable/index.vue';
 import { useCrudFormSession } from '@/composables/useCrudFormSession';
+import { useCrudPermissions } from '@/composables/useCrudPermissions';
 import { $t, getLocale } from '@/locales';
 import { resolveLocalizedText } from '@/utils/localizedText';
 
@@ -68,6 +70,7 @@ type PermissionOption = {
   children?: PermissionOption[];
 };
 
+const { canCreate, canEdit, canDelete } = useCrudPermissions('system.role');
 const tableRef = ref<{
   refresh: () => void;
   reload: () => void;
@@ -88,7 +91,6 @@ const permissionTree = ref<Permission[]>([]);
 
 const toolbarConfig = computed(() => ({
   title: $t('role.title'),
-  subTitle: 'ProTable + ProForm',
   actions: ['refresh', 'density', 'columnSetting'] as Array<
     'refresh' | 'density' | 'columnSetting'
   >,
@@ -189,22 +191,16 @@ const columns = computed<ProTableColumn[]>(() => [
   {
     title: $t('common.actions'),
     dataIndex: 'action',
-    width: 160,
     fixed: 'right',
-    actions: [
-      {
-        label: $t('common.edit'),
-        icon: EditOutlined,
-        onClick: (record) => handleEdit(record as unknown as Role),
-      },
-      {
-        label: $t('common.delete'),
-        icon: DeleteOutlined,
-        danger: true,
-        confirm: $t('role.confirmDelete'),
-        onClick: (record) => handleDelete(record as unknown as Role),
-      },
-    ],
+    width: 124,
+    hideInTable: !canEdit.value && !canDelete.value,
+    render: (_, record) => {
+      const item = record as unknown as Role;
+      return h(SystemActions, {
+        edit: canEdit.value ? () => handleEdit(item) : undefined,
+        remove: canDelete.value ? () => handleDelete(item) : undefined,
+      });
+    },
   },
 ]);
 
@@ -299,10 +295,12 @@ const reloadTable = () => {
 };
 
 const handleCreate = () => {
+  if (!canCreate.value) return;
   openCreateForm();
 };
 
 const handleEdit = (record: Role) => {
+  if (!canEdit.value) return;
   const initialValues: RoleFormValues = {
     name: record.name,
     code: record.code,
@@ -316,11 +314,17 @@ const handleCancel = () => {
   closeFormModal();
 };
 
-const handleDelete = async (record: Role) => {
+const handleDelete = (record: Role) => {
+  if (!canDelete.value) return;
   Modal.confirm({
     title: $t('role.deleteRole'),
     content: $t('role.confirmDelete'),
+    okText: $t('common.delete'),
+    cancelText: $t('common.cancel'),
+    okButtonProps: { danger: true },
+    autoFocusButton: 'cancel',
     onOk: async () => {
+      if (!canDelete.value) return;
       await deleteRole(record.id);
       message.success($t('common.success'));
       refreshTable();
@@ -329,6 +333,12 @@ const handleDelete = async (record: Role) => {
 };
 
 const handleSubmit = async (rawValues: Record<string, unknown>) => {
+  if (
+    submitting.value ||
+    !modalVisible.value ||
+    !(editingRoleId.value ? canEdit.value : canCreate.value)
+  )
+    return;
   const values = rawValues as RoleFormValues;
 
   const permissionIds: string[] = values.permissionIds || [];
@@ -362,7 +372,7 @@ const handleSubmit = async (rawValues: Record<string, unknown>) => {
 };
 
 onMounted(async () => {
-  await fetchPermissionTreeData();
+  if (canCreate.value || canEdit.value) await fetchPermissionTreeData();
 });
 </script>
 

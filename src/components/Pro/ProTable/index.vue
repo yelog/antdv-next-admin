@@ -64,7 +64,7 @@
         @change="handleTableChange"
       >
         <template v-if="toolbarConfig" #title>
-          <div ref="toolbarRef" class="pro-table-toolbar">
+          <div ref="toolbarRef" class="pro-table-toolbar" :class="{ 'has-views': viewKey }">
             <div class="toolbar-left">
               <span v-if="toolbarConfig.title" class="toolbar-title">{{
                 toolbarConfig.title
@@ -76,8 +76,25 @@
               </slot>
             </div>
             <div class="toolbar-right">
-              <slot name="toolbar-actions" :fillSearchFields="fillSearchFields"></slot>
+              <slot
+                name="toolbar-actions"
+                :fillSearchFields="fillSearchFields"
+                :params="loadedParams"
+                :total="effectiveTotal"
+                :loading="loading"
+              ></slot>
               <a-space :size="4">
+                <TableViews
+                  v-if="viewKey && views?.userId"
+                  :view-key="viewKey"
+                  :user-id="views.userId"
+                  :params="loadedParams"
+                  :loading="loading"
+                  :capture-layout="captureLayout"
+                  @apply="views.openView"
+                  @detach="views.clearRoute"
+                  @reset="resetView"
+                />
                 <a-tooltip v-if="showRefreshAction" :title="$t('common.refresh')">
                   <a-button
                     type="text"
@@ -96,7 +113,11 @@
                   :trigger="['click']"
                 >
                   <a-tooltip :title="$t('proTable.density')">
-                    <a-button type="text" class="toolbar-icon-btn">
+                    <a-button
+                      type="text"
+                      class="toolbar-icon-btn"
+                      :aria-label="$t('proTable.density')"
+                    >
                       <ColumnHeightOutlined />
                     </a-button>
                   </a-tooltip>
@@ -178,7 +199,11 @@
                       </div>
                     </div>
                   </template>
-                  <a-button type="text" class="toolbar-icon-btn">
+                  <a-button
+                    type="text"
+                    class="toolbar-icon-btn"
+                    :aria-label="$t('tableViews.columns')"
+                  >
                     <SettingOutlined />
                   </a-button>
                 </a-popover>
@@ -330,6 +355,7 @@ import type {
   ProFormGrid,
   FormItemType,
 } from '@/types/pro';
+import type { TableLayout, TableViewKey } from '@/utils/tableViews';
 import type { TableProps } from 'antdv-next';
 import type { PropType } from 'vue';
 
@@ -362,6 +388,7 @@ import {
 import { useCrudFormSession } from '@/composables/useCrudFormSession';
 import { $t } from '@/locales';
 import { appDefaultSettings } from '@/settings';
+import { restoreViewColumns } from '@/utils/tableViews';
 
 import ProFormModal from '../ProFormModal/index.vue';
 import {
@@ -387,9 +414,12 @@ import {
   normalizeFieldLabel,
   resolveValueEnum,
 } from './composables/useProTableSearch';
+import { useTableViews } from './composables/useTableViews';
+import TableViews from './TableViews.vue';
 import ValueTypeRender from './ValueTypeRender.vue';
 
 interface Props {
+  viewKey?: TableViewKey;
   columns: ProTableColumn[];
   request?: ProTableRequest;
   dataSource?: Record<string, unknown>[];
@@ -553,6 +583,9 @@ const props = withDefaults(defineProps<Props>(), {
 const attrs = useAttrs();
 const emit = defineEmits(['refresh', 'form-submit']);
 const { modal } = App.useApp();
+const views = props.viewKey
+  ? useTableViews(props.viewKey, applyTableView, (text) => message.warning(text))
+  : undefined;
 
 const resolveActionIcon = (icon: unknown) => {
   if (!icon) return undefined;
@@ -1032,6 +1065,7 @@ const handleColumnWidthResizeEnd = (key: string) => {
     isResizingColumn.value = false;
     resizingColumnKey.value = null;
     widthsPreparedForCurrentDrag.value = false;
+    rememberLayout();
     scheduleMeasureTable();
   };
 };
@@ -1227,6 +1261,7 @@ const densityMenuProps = computed(() => ({
   selectedKeys: [tableSize.value],
   onClick: ({ key }: { key: string | number }) => {
     tableSize.value = normalizeDensity(String(key) as ProTableDensity);
+    rememberLayout();
     scheduleMeasureTable();
   },
 }));
@@ -1256,6 +1291,8 @@ const initializeColumnStates = () => {
   columnStates.value = states;
   defaultColumnStates.value = states.map(cloneColumnState);
   showIndexColumn.value = defaultShowIndexColumn.value;
+  const layout = views?.preferences().layout;
+  if (layout) applyLayout(layout);
 
   const nextFilters: Record<string, (string | number | boolean)[] | null> = {};
   states.forEach((state) => {
@@ -1305,6 +1342,7 @@ const toggleColumnChecked = (key: string, checked: boolean) => {
   if (!item) return;
 
   item.checked = checked;
+  rememberLayout();
   scheduleMeasureTable();
 };
 
@@ -1317,6 +1355,7 @@ const toggleColumnFixed = (key: string, position: 'left' | 'right') => {
   if (!item) return;
 
   item.fixed = item.fixed === position ? undefined : position;
+  rememberLayout();
   scheduleMeasureTable();
 };
 
@@ -1332,17 +1371,20 @@ const handleToggleAllColumns = () => {
       item.checked = true;
     });
   }
+  rememberLayout();
   scheduleMeasureTable();
 };
 
 const toggleIndexColumn = () => {
   showIndexColumn.value = !showIndexColumn.value;
+  rememberLayout();
   scheduleMeasureTable();
 };
 
 const handleResetColumns = () => {
   columnStates.value = defaultColumnStates.value.map(cloneColumnState);
   showIndexColumn.value = defaultShowIndexColumn.value;
+  rememberLayout();
   scheduleMeasureTable();
 };
 
@@ -1367,6 +1409,7 @@ const handleDrop = (targetKey: string) => {
   list.splice(targetIndex, 0, dragItem);
   columnStates.value = list;
   draggingColumnKey.value = '';
+  rememberLayout();
   scheduleMeasureTable();
 };
 
@@ -1509,6 +1552,7 @@ const loadData = async (clampPage = false): Promise<ProTableLoadStatus> => {
 };
 
 const handleSearch = () => {
+  views?.clearRoute();
   if (props.search && props.search.submitOnly) {
     submittedSearchValues = searchFormRef.value?.getFieldsValue() ?? {};
   }
@@ -1523,6 +1567,7 @@ function fillSearchFields(values: Record<string, unknown>): void {
 }
 
 const handleReset = () => {
+  views?.clearRoute();
   searchFormRef.value?.resetFields();
   submittedSearchValues = {};
   tableFilters.value = {};
@@ -1530,6 +1575,58 @@ const handleReset = () => {
   currentPage.value = 1;
   loadData();
 };
+
+function captureLayout(): TableLayout {
+  // A compact mobile table may replace several desktop columns with one summary cell.
+  if (!showColumnSettingAction.value) {
+    const desktop = views?.preferences().layout;
+    return {
+      columns: desktop?.columns ?? [],
+      showIndexColumn: desktop?.showIndexColumn ?? defaultShowIndexColumn.value,
+      density: tableSize.value,
+    };
+  }
+  return {
+    density: tableSize.value,
+    showIndexColumn: showIndexColumn.value,
+    columns: columnStates.value.map(({ key, checked, fixed, column }) => ({
+      key,
+      checked,
+      fixed,
+      width: typeof column.width === 'number' ? column.width : undefined,
+    })),
+  };
+}
+
+function rememberLayout(): void {
+  if (views && showColumnSettingAction.value) views.rememberLayout(captureLayout());
+}
+
+function applyLayout(layout: TableLayout): void {
+  tableSize.value = layout.density;
+  if (!showColumnSettingAction.value) return;
+  showIndexColumn.value = layout.showIndexColumn;
+  columnStates.value = restoreViewColumns(defaultColumnStates.value.map(cloneColumnState), layout);
+}
+
+function applyTableView(filters: Record<string, string>, layout?: TableLayout): void {
+  if (layout) applyLayout(layout);
+  searchFormRef.value?.resetFields();
+  if (Object.keys(filters).length) fillSearchFields(filters);
+  submittedSearchValues = filters;
+  tableFilters.value = {};
+  tableSorter.value = null;
+  currentPage.value = 1;
+  loadData();
+}
+
+function resetView(): void {
+  views?.rememberLayout(undefined);
+  tableSize.value = normalizeDensity(props.size);
+  columnStates.value = defaultColumnStates.value.map(cloneColumnState);
+  showIndexColumn.value = defaultShowIndexColumn.value;
+  handleReset();
+}
 
 const handleRefresh = () => {
   loadData();
@@ -1696,7 +1793,7 @@ onMounted(() => {
 
   initializeColumnStates();
   measureTableScroll();
-  if (props.request) {
+  if (props.request && !views?.restoreRoute()) {
     loadData();
   }
 
@@ -1771,9 +1868,11 @@ watch(
 
 watch(
   () => props.search,
-  (value) => {
+  (value, previous) => {
     if (value !== false) {
-      searchCollapsed.value = value?.defaultCollapsed ?? true;
+      if (!views || previous === false || previous?.defaultCollapsed !== value?.defaultCollapsed) {
+        searchCollapsed.value = value?.defaultCollapsed ?? true;
+      }
       nextTick(() => {
         if (resizeObserver && searchRef.value) {
           resizeObserver.observe(searchRef.value);
@@ -1863,6 +1962,18 @@ defineExpose({
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
+
+    &.has-views {
+      height: auto;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      padding-block: 6px;
+
+      .toolbar-right {
+        flex-shrink: 1;
+        flex-wrap: wrap;
+      }
+    }
 
     .toolbar-left {
       min-width: 0;

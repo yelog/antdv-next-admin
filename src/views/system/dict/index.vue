@@ -5,7 +5,7 @@
         <!-- dict type list -->
         <div class="dict-types-header">
           <h3>{{ t('dict.dictType') }}</h3>
-          <a-button type="primary" size="small" @click="handleAddType">
+          <a-button v-if="canCreate" type="primary" size="small" @click="handleAddType">
             <template #icon><PlusOutlined /></template>
             {{ t('common.add') }}
           </a-button>
@@ -22,17 +22,18 @@
               <div class="type-name">{{ type.name }}</div>
               <div class="type-code">{{ type.code }}</div>
             </div>
-            <div class="type-actions" @click.stop>
-              <a-tooltip :title="t('common.edit')">
-                <a-button type="text" size="small" @click="handleEditType(type)">
+            <div v-if="canEdit || canDelete" class="type-actions" @click.stop>
+              <a-tooltip v-if="canEdit" :title="t('common.edit')">
+                <a-button
+                  type="text"
+                  size="small"
+                  :aria-label="t('common.edit')"
+                  @click="handleEditType(type)"
+                >
                   <template #icon><EditOutlined /></template>
                 </a-button>
               </a-tooltip>
-              <a-tooltip :title="t('common.delete')">
-                <a-button type="text" size="small" danger @click="handleDeleteType(type)">
-                  <template #icon><DeleteOutlined /></template>
-                </a-button>
-              </a-tooltip>
+              <SystemActions v-if="canDelete" :remove="() => handleDeleteType(type)" />
             </div>
           </div>
         </div>
@@ -51,7 +52,7 @@
           }"
         >
           <template #toolbar-actions>
-            <a-button type="primary" @click="handleAdd">
+            <a-button v-if="canCreate" type="primary" @click="handleAdd">
               <PlusOutlined /> {{ t('dict.createData') }}
             </a-button>
           </template>
@@ -59,18 +60,11 @@
             <template v-if="column.key === 'status'">
               <ProStatus :value="record.status" :status-map="dictStatusMap" />
             </template>
-            <template v-if="column.key === 'action'">
-              <a-space :size="4">
-                <a-button type="link" size="small" @click="handleEdit(record)">
-                  <template #icon><EditOutlined /></template>
-                  {{ t('common.edit') }}
-                </a-button>
-                <a-button type="link" size="small" danger @click="handleDelete(record)">
-                  <template #icon><DeleteOutlined /></template>
-                  {{ t('common.delete') }}
-                </a-button>
-              </a-space>
-            </template>
+            <SystemActions
+              v-if="column.key === 'action'"
+              :edit="canEdit ? () => handleEdit(record) : undefined"
+              :remove="canDelete ? () => handleDelete(record) : undefined"
+            />
           </template>
         </ProTable>
         <div v-else class="dict-data-empty">
@@ -142,7 +136,7 @@
 import type { DictType, DictData } from '@/types/dict';
 import type { ProTableColumn, ProStatusMap } from '@/types/pro';
 
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@antdv-next/icons';
+import { PlusOutlined, EditOutlined } from '@antdv-next/icons';
 import { message, Modal } from 'antdv-next';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -157,12 +151,15 @@ import {
   updateDictData,
   deleteDictData,
 } from '@/api/dict';
+import SystemActions from '@/components/Common/SystemActions.vue';
 import ProSplitLayout from '@/components/Pro/ProSplitLayout/index.vue';
 import ProStatus from '@/components/Pro/ProStatus/index.vue';
 import ProTable from '@/components/Pro/ProTable/index.vue';
+import { useCrudPermissions } from '@/composables/useCrudPermissions';
 import { useDictStore } from '@/stores/dict';
 
 const { t } = useI18n();
+const { canCreate, canEdit, canDelete } = useCrudPermissions('system.dict');
 const dictStore = useDictStore();
 
 const dictStatusMap = computed<ProStatusMap>(() => ({
@@ -204,7 +201,7 @@ const dataForm = ref<Partial<DictData>>({
 });
 
 // table columns
-const columns: ProTableColumn[] = [
+const columns = computed<ProTableColumn[]>(() => [
   {
     title: t('dict.dictLabel'),
     dataIndex: 'label',
@@ -236,10 +233,11 @@ const columns: ProTableColumn[] = [
     title: t('common.actions'),
     dataIndex: 'action',
     key: 'action',
+    hideInTable: !canEdit.value && !canDelete.value,
     width: 150,
     fixed: 'right',
   },
-];
+]);
 
 // load dict type list
 const loadDictTypes = async () => {
@@ -288,6 +286,7 @@ const handleSelectType = (type: DictType) => {
 
 // add dict type
 const handleAddType = () => {
+  if (!canCreate.value) return;
   typeForm.value = {
     name: '',
     code: '',
@@ -299,16 +298,22 @@ const handleAddType = () => {
 
 // edit dict type
 const handleEditType = (type: DictType) => {
+  if (!canEdit.value) return;
   typeForm.value = { ...type };
   typeModalVisible.value = true;
 };
 
 // delete dict type
 const handleDeleteType = (type: DictType) => {
+  if (!canDelete.value) return;
   Modal.confirm({
     title: t('dict.confirmDelete'),
     content: t('dict.confirmDeleteType', { name: type.name }),
+    okText: t('common.delete'),
+    okButtonProps: { danger: true },
+    autoFocusButton: 'cancel',
     onOk: async () => {
+      if (!canDelete.value) return;
       try {
         const response = await deleteDictType(type.id);
         if (response.code === 200) {
@@ -327,6 +332,7 @@ const handleDeleteType = (type: DictType) => {
 
 // submit dict type
 const handleTypeSubmit = async () => {
+  if (!(typeForm.value.id ? canEdit.value : canCreate.value)) return;
   if (!typeForm.value.name || !typeForm.value.code) {
     message.warning(t('dict.requiredFields'));
     return;
@@ -355,6 +361,7 @@ const handleTypeSubmit = async () => {
 
 // add dict data
 const handleAdd = () => {
+  if (!canCreate.value) return;
   dataForm.value = {
     typeCode: selectedTypeCode.value,
     label: '',
@@ -368,16 +375,22 @@ const handleAdd = () => {
 
 // edit dict data
 const handleEdit = (record: DictData) => {
+  if (!canEdit.value) return;
   dataForm.value = { ...record };
   dataModalVisible.value = true;
 };
 
 // delete dict data
 const handleDelete = (record: DictData) => {
+  if (!canDelete.value) return;
   Modal.confirm({
     title: t('dict.confirmDelete'),
     content: t('dict.confirmDeleteData', { label: record.label }),
+    okText: t('common.delete'),
+    okButtonProps: { danger: true },
+    autoFocusButton: 'cancel',
     onOk: async () => {
+      if (!canDelete.value) return;
       try {
         const response = await deleteDictData(record.id);
         if (response.code === 200) {
@@ -393,6 +406,7 @@ const handleDelete = (record: DictData) => {
 
 // submit dict data
 const handleDataSubmit = async () => {
+  if (!(dataForm.value.id ? canEdit.value : canCreate.value)) return;
   if (!dataForm.value.label || !dataForm.value.value) {
     message.warning(t('dict.requiredFields'));
     return;
@@ -484,7 +498,8 @@ loadDictTypes();
       transition: height 0.2s ease;
     }
 
-    &:hover {
+    &:hover,
+    &:focus-within {
       background: var(--color-fill-quaternary, #fafafa);
 
       .type-actions {

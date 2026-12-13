@@ -5,6 +5,8 @@ import 'dayjs/locale/ja';
 import 'dayjs/locale/ko';
 import 'dayjs/locale/zh-cn';
 
+import { businessMessages } from '@/router/modules';
+
 import zhCN from './zh-CN';
 
 type SupportedLocale = 'zh-CN' | 'en-US' | 'ja-JP' | 'ko-KR';
@@ -12,7 +14,7 @@ type AppLocaleMessages = typeof zhCN;
 type LocaleRefLike = { value: string };
 
 export const LOCALE_MESSAGES = {
-  'zh-CN': zhCN,
+  'zh-CN': { ...zhCN, business: businessMessages('zh-CN') },
 };
 
 const SUPPORTED_LOCALE_VALUES: SupportedLocale[] = ['zh-CN', 'en-US', 'ja-JP', 'ko-KR'];
@@ -84,7 +86,7 @@ export async function loadLocaleMessages(locale: string): Promise<SupportedLocal
   }
 
   const messages = await localeLoaders[targetLocale]();
-  i18n.global.setLocaleMessage(targetLocale, messages);
+  i18n.global.setLocaleMessage(targetLocale, { ...messages, business: businessMessages(targetLocale) });
   loadedLocales.add(targetLocale);
   return targetLocale;
 }

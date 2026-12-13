@@ -44,3 +44,33 @@ describe('settings theme colors', () => {
     expect(store.primaryColorHex).toBe('#52c41a');
   });
 });
+
+it('uses the same project preferences for new sessions and reset', () => {
+  vi.stubGlobal('document', {
+    documentElement: {
+      setAttribute: vi.fn(),
+      removeAttribute: vi.fn(),
+      classList: { toggle: vi.fn() },
+      style: { setProperty: vi.fn(), removeProperty: vi.fn() },
+    },
+  });
+  vi.stubGlobal('localStorage', {
+    getItem: vi.fn(() => null),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+  });
+  setActivePinia(createPinia());
+  const store = useSettingsStore();
+  store.initSettings();
+  const initial = { ...store.$state };
+  store.setSidebarTheme('dark');
+  store.setCustomPrimaryColor('#ff00aa');
+  store.setGrayMode(true);
+  store.setLayoutMode('horizontal');
+  store.setPageAnimation('slide-up');
+  store.setRememberTabState(false);
+  store.setShowLanguageSwitch(false);
+  store.resetSettings();
+  expect(store.$state).toMatchObject(initial);
+  expect(store.sidebarTheme).toBe('light');
+});

@@ -34,6 +34,8 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import { isLocalIconifyPrefix, loadLocalIconifySet } from '@/utils/iconify';
 import { parseIconName } from '@/utils/iconName';
 
+import * as menuIcons from './menuIcons';
+
 type NormalizedIconKind = 'iconify' | 'antdv-next' | 'svg';
 type IconKind = NormalizedIconKind | 'antdvNext' | 'antd';
 
@@ -92,8 +94,18 @@ watch(
       return;
     }
 
-    const icons = (await import('@antdv-next/icons')) as Record<string, Component>;
-    antdvComp.value = icons[key];
+    const builtIn: Record<string, Component> = menuIcons;
+    antdvComp.value = Object.hasOwn(builtIn, key) ? builtIn[key] : undefined;
+    if (antdvComp.value || !key) return;
+
+    try {
+      const icons: Record<string, Component> = await import('@antdv-next/icons/all');
+      if (resolvedKind.value === kind && antdvKey.value === key && Object.hasOwn(icons, key)) {
+        antdvComp.value = icons[key];
+      }
+    } catch (error) {
+      console.error('Failed to load Antdv icons', error);
+    }
   },
   {
     immediate: true,

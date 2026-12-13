@@ -117,7 +117,7 @@ test('labels the fixed reply demo and hides both entries on mobile', async ({ pa
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(toggle).toHaveCount(0);
   await expect(panel).toHaveCount(0);
-  await page.getByRole('button', { name: '更多', exact: true }).click();
+  await page.locator('.admin-header').getByRole('button', { name: '更多', exact: true }).click();
   const settings = page.getByRole('menuitem', { name: '偏好设置' });
   await expect(settings).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /AI.*演示/ })).toHaveCount(0);

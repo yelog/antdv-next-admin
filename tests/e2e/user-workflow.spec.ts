@@ -43,6 +43,7 @@ async function importUsers(page: Page): Promise<void> {
       mimeType: 'text/csv',
       buffer: Buffer.from(['用户名,真实姓名,邮箱', ...records].join('\n')),
     });
+  await page.getByRole('dialog').getByRole('button', { name: '导入有效记录（22）' }).click();
   await expect(resultSummary(page)).toHaveText('共 26 条结果 · 未应用筛选');
 }
 
@@ -127,15 +128,14 @@ test('preserves an assigned role that is missing from the role list', async ({ p
   const roleRow = page.getByRole('row').filter({
     has: page.getByRole('cell', { name: 'Manager', exact: true }),
   });
-  await roleRow.getByRole('button', { name: /删\s*除/ }).click();
+  await roleRow.getByRole('button', { name: /更\s*多/ }).click();
+  await page.getByRole('menuitem', { name: '删除', exact: true }).click();
   const confirmation = page.getByRole('dialog').filter({
     has: page.getByText('确定要删除该角色吗？', { exact: true }),
   });
-  await confirmation.getByRole('button', { name: /^确\s*定$/ }).click();
-  await confirmation
-    .filter({ has: page.getByText('删除角色', { exact: true }) })
-    .getByRole('button', { name: /^确\s*定$/ })
-    .click();
+  await expect(confirmation).toHaveCount(1);
+  await expect(confirmation).toContainText('删除角色');
+  await confirmation.getByRole('button', { name: /^删\s*除$/ }).click();
   await expect(roleRow).toHaveCount(0);
 
   await page.locator('.sidebar-menu').getByRole('menuitem', { name: '用户管理' }).click();
@@ -185,10 +185,17 @@ test('keeps contacts and one delete confirmation reachable on a narrow screen', 
   await openUserList(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const list = userList(page);
-  const row = userRow(page, 'guest');
+  const more = list.locator('.toolbar-right').getByRole('button', { name: /更\s*多/ });
+  await more.click();
+  const popover = page.locator('.ant-popover:visible');
+  await expect(popover.getByRole('button', { name: '导出结果（4）' })).toBeEnabled();
+  await expect(popover.getByRole('button', { name: /导\s*入/ })).toBeVisible();
+  await more.click();
+  const row = list.getByRole('row').filter({ has: page.getByText('guest', { exact: true }) });
   await expect(list.getByRole('columnheader', { name: '用户名' })).toBeVisible();
-  await expect(list.getByRole('columnheader', { name: '角色' })).toBeVisible();
-  await expect(list.getByRole('columnheader', { name: '状态' })).toBeVisible();
+  await expect(row.locator('.compact-user small')).toBeInViewport();
+  await expect(row.locator('.ant-badge-status-text')).toBeInViewport();
+  await expect(row.getByRole('button', { name: /^更\s*多$/ })).toBeInViewport();
   await expect(list.getByRole('columnheader', { name: /邮箱|手机号/ })).toHaveCount(0);
   await expect(list.getByText('guest@example.com')).toHaveCount(0);
   await expect(row.getByRole('button', { name: /^删\s*除$/ })).toHaveCount(0);

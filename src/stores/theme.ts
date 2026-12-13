@@ -3,6 +3,8 @@ import type { ThemeMode } from '@/types/layout';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 
+import { defaultPreferences } from '@/settings';
+
 const THEME_TRANSITION_CLASS = 'theme-transition';
 const THEME_VIEW_TRANSITION_CLASS = 'theme-view-transition';
 const THEME_TRANSITION_DURATION_MS = 520;
@@ -27,7 +29,7 @@ type StartViewTransition = (callback: () => void) => ViewTransitionLike;
 
 export const useThemeStore = defineStore('theme', () => {
   // State
-  const mode = ref<ThemeMode>('system');
+  const mode = ref<ThemeMode>(defaultPreferences.themeMode);
   const systemPrefersDark = ref(false);
   let transitionTimer: number | null = null;
 

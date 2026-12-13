@@ -31,6 +31,13 @@ async function getAdminHeaders(client: AxiosInstance): Promise<{ Authorization: 
 }
 
 describe("setupBrowserMock", () => {
+  it("rejects unregistered API calls in strict Demo builds", async () => {
+    const client = create({ baseURL: "/api" });
+    setupBrowserMock(client, true);
+    const response = await client.get("/unregistered/list?current=2");
+    expect(response.data).toMatchObject({ code: 404, success: false, data: null });
+  });
+
   it("registers a health endpoint without hitting the network", async () => {
     const client = createDemoClient();
 
