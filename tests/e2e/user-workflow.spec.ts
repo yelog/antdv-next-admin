@@ -22,8 +22,7 @@ function userRow(page: Page, username: string): Locator {
 }
 
 async function openUserList(page: Page): Promise<void> {
-  await signIn(page, 'admin');
-  await page.goto(usersPath);
+  await signIn(page, 'admin', usersPath);
   await expect(resultSummary(page)).toHaveText('共 4 条结果 · 未应用筛选');
 }
 
@@ -122,8 +121,7 @@ test('shows a static save highlight and status with reduced motion', async ({ pa
 });
 
 test('preserves an assigned role that is missing from the role list', async ({ page }) => {
-  await signIn(page, 'admin');
-  await page.goto('/organization/role');
+  await signIn(page, 'admin', '/organization/role');
 
   const roleRow = page.getByRole('row').filter({
     has: page.getByRole('cell', { name: 'Manager', exact: true }),

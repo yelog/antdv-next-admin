@@ -15,7 +15,10 @@ export default defineConfig({
   },
   webServer: {
     env: { VITE_STRICT_MOCK: 'true' },
-    command: `npm run build:demo -- --outDir ${demoOutput} && npm run preview -- --outDir ${demoOutput} --host 127.0.0.1 --port 4177 --strictPort`,
+    command: [
+      `npm run build:demo -- --outDir ${demoOutput}`,
+      `npm run preview -- --config tests/e2e/preview.config.ts --outDir ${demoOutput} --host 127.0.0.1 --port 4177 --strictPort`,
+    ].join(' && '),
     url: baseURL,
     timeout: 120_000,
   },

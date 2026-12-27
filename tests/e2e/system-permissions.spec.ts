@@ -50,8 +50,7 @@ test('keeps system pages readable without exposing write controls to a viewer', 
 });
 
 test('keeps clearing logs behind More and a single confirmation', async ({ page }) => {
-  await signIn(page, 'admin');
-  await page.goto('/system/log');
+  await signIn(page, 'admin', '/system/log');
   async function checkClearLog(name: string): Promise<void> {
     await page.getByRole('tab', { name, exact: true }).click();
     await expect(page.getByRole('tab', { name, selected: true })).toBeVisible();

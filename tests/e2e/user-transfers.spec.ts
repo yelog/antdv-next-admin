@@ -6,8 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { signIn } from './helpers/signIn';
 
 async function openUsers(page: Page): Promise<Locator> {
-  await signIn(page, 'admin');
-  await page.goto('/organization/user');
+  await signIn(page, 'admin', '/organization/user');
   const list = page.locator('.user-management');
   await expect(list.getByText('共 4 条结果 · 未应用筛选')).toBeVisible();
   return list;

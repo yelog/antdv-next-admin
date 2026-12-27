@@ -30,8 +30,7 @@ test('restores saved user columns and applied filters through search and copies 
       value: { writeText: async (value: string) => sessionStorage.setItem('copied', value) },
     });
   });
-  await signIn(page, 'admin');
-  await page.goto('/organization/user?status=active');
+  await signIn(page, 'admin', '/organization/user?status=active');
   const summary = page.locator('.user-table-context [tabindex="-1"]');
   await expect(summary).toHaveText('共 3 条结果 · 状态：启用');
   const form = page.locator('.user-management .pro-table-search');
@@ -83,8 +82,11 @@ test('restores saved user columns and applied filters through search and copies 
 });
 
 test('reopens a dated operation-log view from the login-log tab', async ({ page }) => {
-  await signIn(page, 'admin');
-  await page.goto('/system/log?status=fail&module=userManagement&action=delete&date=2026-01-01');
+  await signIn(
+    page,
+    'admin',
+    '/system/log?status=fail&module=userManagement&action=delete&date=2026-01-01',
+  );
   const panel = page
     .getByRole('tabpanel')
     .filter({ has: page.getByRole('button', { name: '我的视图' }) });
@@ -109,8 +111,7 @@ test('reopens a dated operation-log view from the login-log tab', async ({ page 
 });
 
 test('isolates saved views between two accounts with access to the same page', async ({ page }) => {
-  await signIn(page, 'admin');
-  await page.goto('/organization/user?status=inactive');
+  await signIn(page, 'admin', '/organization/user?status=inactive');
   const name = '禁用账号核对';
   await saveView(page, name);
   await page.locator('.table-views:visible').getByRole('button', { name, exact: true }).click();

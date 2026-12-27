@@ -6,8 +6,7 @@ import { signIn } from './helpers/signIn';
 test('previews the module, requires a fresh mapping and downloads only the reviewed contract', async ({
   page,
 }) => {
-  await signIn(page, 'admin');
-  await page.goto('/examples/generator');
+  await signIn(page, 'admin', '/examples/generator');
   const form = page.locator('.generator');
   const save = form.getByRole('button', { name: '下载配置' });
   const parse = form.getByRole('button', { name: '识别字段' });
@@ -43,8 +42,7 @@ test('previews the module, requires a fresh mapping and downloads only the revie
 test('reviews nested columns, dictionary values and GET paths before generating', async ({
   page,
 }) => {
-  await signIn(page, 'admin');
-  await page.goto('/examples/generator');
+  await signIn(page, 'admin', '/examples/generator');
   const form = page.locator('.generator');
   const save = form.getByRole('button', { name: '下载配置' });
   await form.getByRole('button', { name: '试用订单 OpenAPI' }).click();
@@ -121,9 +119,8 @@ test('reviews nested columns, dictionary values and GET paths before generating'
 });
 
 test('keeps OpenAPI mapping usable on mobile and handles invalid input', async ({ page }) => {
-  await signIn(page, 'admin');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/examples/generator');
+  await signIn(page, 'admin', '/examples/generator');
   const form = page.locator('.generator');
   const input = form.getByRole('textbox', { name: '接口样例' });
   const parse = form.getByRole('button', { name: '识别字段' });

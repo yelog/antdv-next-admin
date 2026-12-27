@@ -114,8 +114,7 @@ test.describe('touch sign-in', () => {
 });
 
 test('previews and edits operation log filters before running the list query', async ({ page }) => {
-  await signIn(page, 'admin');
-  await page.goto('/system/log');
+  await signIn(page, 'admin', '/system/log');
   const operations = page.getByRole('tabpanel');
   const form = operations.locator('.pro-table-search');
   const operator = form.getByPlaceholder('请输入操作用户');
