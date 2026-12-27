@@ -47,7 +47,7 @@ test('minimal is a standalone layout with no admin or example dependencies', (co
   assert.deepEqual(Object.keys(pkg.dependencies).sort(), ['antdv-next', 'vue', 'vue-router']);
   assert.ok(has('src/views/home/index.vue'));
   assert.ok(!has('src/views/system') && !has('src/views/examples') && !has('mock'));
-  assert.ok(!pkg.scripts['generate:page']);
+  assert.ok(!pkg.scripts['generate:page'] && !pkg.scripts.doctor && !has('src/adapters'));
   assert.ok(!lock.packages['node_modules/echarts']);
 });
 
@@ -56,6 +56,9 @@ test('starter drops heavyweight examples and can run the generated API tests ind
   assert.deepEqual(readdirSync(join(dir, 'src/views/examples')), ['generator']);
   assert.ok(has('src/views/system/user/index.vue') && has('mock/business.ts'));
   assert.ok(has('.agents/skills/antdv-next-admin/SKILL.md'));
+  for (const item of ['change-page', 'complex-form', 'troubleshooting', 'verify'])
+    assert.ok(has('.agents/skills/antdv-next-admin/references/' + item + '.md'));
+  assert.ok(pkg.scripts.doctor && has('docs/ai-workflows.md') && has('docs/continew.md'));
   assert.ok(!has('src/views/about') && !has('src/mock') && !has('src/locales/en-US.ts'));
   assert.match(read('src/router/examples.ts'), /import.meta.env.DEV/);
   assert.match(read('src/components/JsonInput/index.vue'), /a-textarea/);
@@ -99,12 +102,29 @@ test('features change source files and dependencies, including generator output'
   assert.ok(!pkg.devDependencies['vite-plugin-mock-dev-server']);
   assert.doesNotMatch(read('vite.config.ts'), /mockDevServerPlugin/);
   symlinkSync(resolve('node_modules'), join(dir, 'node_modules'), 'junction');
+  const diagnose = spawnSync(
+    process.execPath,
+    [
+      '--experimental-strip-types',
+      'scripts/doctor.mjs',
+      '--sample',
+      'docs/examples/continew-check.json',
+    ],
+    { cwd: dir, encoding: 'utf8', env: { ...process.env, VITE_BACKEND_ADAPTER: 'continew' } },
+  );
+  assert.equal(diagnose.status, 0, diagnose.stderr);
+  assert.match(diagnose.stdout, /Mock 已关闭/);
   const result = spawnSync(
     process.execPath,
     [
       '--experimental-strip-types',
       'scripts/generate-page.mjs',
-      'src/views/examples/generator/asset-alias.json',
+      '--openapi',
+      'docs/examples/continew-notices.json',
+      '--path',
+      '/system/notice',
+      '--name',
+      'notice',
       '--write',
     ],
     { cwd: dir, encoding: 'utf8' },
@@ -112,7 +132,7 @@ test('features change source files and dependencies, including generator output'
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.match(/^\+ /gm)?.length, 4);
   assert.ok(!has('mock'));
-  assert.doesNotMatch(read('tests/unit/asset-alias-generated.spec.ts'), /mock\/business/);
+  assert.doesNotMatch(read('tests/unit/notice-generated.spec.ts'), /mock\/business/);
 });
 
 test('full retains the optional demo and examples', (context) => {

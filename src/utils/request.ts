@@ -10,6 +10,7 @@ import {
 
 import { message } from "antdv-next";
 
+import { backend } from "@/adapters";
 import router from "@/router";
 import { useAuthStore } from "@/stores/auth";
 import { clearSessionState } from "@/utils/session";
@@ -111,10 +112,11 @@ service.interceptors.request.use(
 
 service.interceptors.response.use(
   (response: AxiosResponse) => {
+    response.data = backend.normalize(response.data);
     const res = response.data;
     const requestConfig = response.config as RetriableRequestConfig;
 
-    if (res.code !== undefined && res.code !== 200) {
+    if (res?.success === false || (res?.code !== undefined && res.code !== 200)) {
       if (res.code === 401) {
         return handleUnauthorized(new Error(res.message || "Unauthorized"), requestConfig);
       } else if (res.code === 403) {

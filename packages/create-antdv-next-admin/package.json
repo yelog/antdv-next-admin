@@ -1,6 +1,6 @@
 {
   "name": "create-antdv-next-admin",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Create a Vue 3, TypeScript and antdv-next admin application",
   "keywords": [
     "admin",

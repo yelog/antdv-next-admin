@@ -33,6 +33,7 @@ function manifest(name, config, pkg) {
     format: config.mock ? 'oxfmt --write src mock' : 'oxfmt --write src',
   };
   if (!minimal) {
+    scripts.doctor = pkg.scripts.doctor;
     scripts['generate:page'] = pkg.scripts['generate:page'];
     scripts['test:unit:run'] = pkg.scripts['test:unit:run'];
   }
@@ -217,7 +218,7 @@ function businessFiles(files, config, source) {
     addFiles(files, source.skills);
     files.set(
       'AGENTS.md',
-      '# 业务开发\n\n先查看 [项目说明](README.md) 和 [业务页面 Skill](' +
+      '# 业务开发\n\n先查看 [项目说明](README.md)、[AI 工作流](docs/ai-workflows.md) 和 [业务页面 Skill](' +
         skill +
         'SKILL.md)。以本项目已选模块和命令为准。\n',
     );
@@ -250,8 +251,9 @@ function guide(name, config) {
       ? '开发 Mock 账号为 `admin / 123456` 和 `user / 123456`。接入真实 API 时在 `.env.development.local` 设置 `VITE_USE_MOCK=false`。'
       : '已移除 Mock。请先配置登录、当前用户和字典接口。') +
     '开发代理在 `.env.development.local` 设置 `DEV_API_PROXY_TARGET=http://127.0.0.1:8080`。生产默认访问同源 `/api`。[接口约定](docs/integration.md)\n\n' +
-    '开发时登录后访问 `/examples/generator`。[业务页生成指南](docs/page-generator.md)\n\n' +
-    '```bash\nnpm run generate:page -- src/views/examples/generator/asset-alias.json\n# 核对后追加 --write，在新文件中生成源码\nnpm run test:unit:run\n```\n'
+    '用 `npm run doctor` 检查后端配置。[ContiNew 网关示例](docs/continew.md) · [AI 开发流程](docs/ai-workflows.md)\n\n' +
+    '登录后可访问 `/examples/generator`。也可以离线预览订单页。[业务页生成指南](docs/page-generator.md)\n\n' +
+    '```bash\nnpm run generate:page -- --openapi src/views/examples/generator/orders-openapi.json --path /orders --name order --dry-run\n# 核对后将 --dry-run 替换为 --write 创建文件\nnpm run test:unit:run\n```\n'
   );
 }
 

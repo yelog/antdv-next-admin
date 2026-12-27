@@ -147,6 +147,13 @@ describe('request service', () => {
     }
   });
 
+  it('rejects an explicit failure even without a business code', async () => {
+    adapter.mockImplementation(async (config) =>
+      response(config, { success: false, message: 'Rejected' }),
+    );
+    await expect(request.get('/items')).rejects.toThrow('Rejected');
+  });
+
   it('shares one refresh between concurrent HTTP and business 401s', async () => {
     const started = gate();
     const finish = gate();

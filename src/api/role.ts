@@ -1,15 +1,21 @@
 import type { ApiResponse, PageParams, PageResult } from "@/types/api";
 import type { Role } from "@/types/auth";
 
+import { backend } from "@/adapters";
 import { request } from "@/utils/request";
 
 /**
  * Get role list
  */
-export function getRoleList(
+export async function getRoleList(
   params: PageParams,
+  options: { skipRedirect?: boolean } = {},
 ): Promise<ApiResponse<PageResult<Role>>> {
-  return request.get("/roles", { params });
+  const result = await request.get<ApiResponse<unknown>>("/roles", {
+    ...options,
+    params: backend.pageQuery(params),
+  });
+  return { ...result, data: backend.readPage<Role>(result.data, params) };
 }
 
 /**

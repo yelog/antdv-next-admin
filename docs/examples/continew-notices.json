@@ -1,0 +1,37 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "ContiNew notices (read only)", "version": "4.2.0" },
+  "paths": {
+    "/system/notice": {
+      "get": {
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 10 } },
+          { "name": "title", "in": "query", "schema": { "type": "string" } },
+          { "name": "type", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notice list",
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": 0,
+                  "msg": "OK",
+                  "success": true,
+                  "data": {
+                    "list": [
+                      { "id": "101", "title": "系统升级", "type": "1", "isTop": true },
+                      { "id": "102", "title": "功能更新", "type": "2", "isTop": false }
+                    ],
+                    "total": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

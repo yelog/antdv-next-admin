@@ -1,36 +1,38 @@
 import type { ApiResponse } from '@/types/api';
 import type { LoginParams, LoginResult, User } from '@/types/auth';
 
+import { backend } from '@/adapters';
 import { request } from '@/utils/request';
 
-/**
- * Login
- */
-export function login(data: LoginParams): Promise<ApiResponse<LoginResult>> {
-  return request.post('/auth/login', data, { skipAuth: true });
+function tokenResponse(response: ApiResponse<unknown>): ApiResponse<LoginResult> {
+  return { ...response, data: backend.readToken(response.data) };
 }
 
-/**
- * Logout
- */
+export async function login(data: LoginParams): Promise<ApiResponse<LoginResult>> {
+  const { auth } = backend;
+  const body = auth.loginBody ? auth.loginBody(data) : data;
+  return tokenResponse(await request.post(auth.login, body, { skipAuth: true }));
+}
+
 export function logout(): Promise<ApiResponse<null>> {
-  return request.post('/auth/logout');
+  return request.post(backend.auth.logout, undefined, {
+    skipAuthRefresh: true,
+    skipRedirect: true,
+  });
 }
 
-/**
- * Get user info
- */
-export function getUserInfo(): Promise<ApiResponse<User>> {
-  return request.get('/auth/info');
+export async function getUserInfo(): Promise<ApiResponse<User>> {
+  const result = await request.get<ApiResponse<unknown>>(backend.auth.userInfo);
+  return { ...result, data: backend.readUser(result.data) };
 }
 
-/**
- * Refresh token
- */
-export function refreshToken(token: string): Promise<ApiResponse<LoginResult>> {
-  return request.post(
-    '/auth/refresh',
-    { refreshToken: token },
+export async function refreshToken(token?: string): Promise<ApiResponse<LoginResult>> {
+  const { refresh, refreshViaCookie } = backend.auth;
+  if (!refresh || (!refreshViaCookie && !token)) throw new Error('No refresh token available');
+  const result = await request.post<ApiResponse<unknown>>(
+    refresh,
+    refreshViaCookie ? undefined : { refreshToken: token },
     { skipAuth: true, skipAuthRefresh: true, skipErrorMessage: true, skipRedirect: true },
   );
+  return tokenResponse(result);
 }

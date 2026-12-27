@@ -3,9 +3,12 @@ import type { User, Role, Permission } from '@/types/auth';
 import { defineStore } from 'pinia';
 import { ref, computed, shallowRef } from 'vue';
 
+import { backend } from '@/adapters';
 import avatarImg from '@/assets/images/avatar-256.png';
+import { usesMockData } from '@/constants/environment';
 import { ALL_PERMISSION } from '@/constants/permissions';
 
+const BACKEND_KEY = 'auth_backend';
 const TOKEN_KEY = 'access_token';
 const REFRESH_TOKEN_KEY = 'refresh_token';
 const USER_KEY = 'user_info';
@@ -78,8 +81,14 @@ function normalizeUserInfo(userInfo: User): User {
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref<string | null>(localStorage.getItem(TOKEN_KEY));
-  const refreshTokenValue = ref<string | null>(localStorage.getItem(REFRESH_TOKEN_KEY));
+  // The same origin can switch between demo, local Mock and different API contracts.
+  const scope = JSON.stringify([usesMockData, backend.name, import.meta.env.VITE_API_BASE_URL]);
+  function readSession(key: string): string | null {
+    return localStorage.getItem(BACKEND_KEY) === scope ? localStorage.getItem(key) : null;
+  }
+
+  const token = ref(readSession(TOKEN_KEY));
+  const refreshTokenValue = ref(readSession(REFRESH_TOKEN_KEY));
   const tokenExpiresAt = ref<number | null>(null);
   const user = ref<User | null>(null);
   const roles = ref<Role[]>([]);
@@ -87,7 +96,7 @@ export const useAuthStore = defineStore('auth', () => {
   const session = shallowRef({ id: 0, tokenRevision: 0 });
   let refreshPromise: Promise<string> | undefined;
 
-  const savedExpires = localStorage.getItem(TOKEN_EXPIRES_KEY);
+  const savedExpires = readSession(TOKEN_EXPIRES_KEY);
   if (savedExpires) {
     tokenExpiresAt.value = parseInt(savedExpires, 10);
   }
@@ -109,6 +118,7 @@ export const useAuthStore = defineStore('auth', () => {
   ) => {
     token.value = newToken;
     if (newToken) {
+      localStorage.setItem(BACKEND_KEY, scope);
       localStorage.setItem(TOKEN_KEY, newToken);
 
       let expiresAt: number;
@@ -125,6 +135,7 @@ export const useAuthStore = defineStore('auth', () => {
       tokenExpiresAt.value = expiresAt;
       localStorage.setItem(TOKEN_EXPIRES_KEY, expiresAt.toString());
     } else {
+      localStorage.removeItem(BACKEND_KEY);
       localStorage.removeItem(TOKEN_KEY);
       tokenExpiresAt.value = null;
       localStorage.removeItem(TOKEN_EXPIRES_KEY);
@@ -174,10 +185,21 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     const loginResult = await loginApi({ username, password });
-    setToken(loginResult.data.token, loginResult.data.refreshToken, loginResult.data.expiresIn);
+    setToken(
+      loginResult.data.token,
+      loginResult.data.refreshToken ?? null,
+      loginResult.data.expiresIn,
+    );
 
-    const userInfo = await getUserInfo();
-    setUserInfo(userInfo.data);
+    const loginSession = session.value.id;
+    try {
+      const userInfo = await getUserInfo();
+      if (loginSession !== session.value.id) throw new Error('Session changed during login');
+      setUserInfo(userInfo.data);
+    } catch (error) {
+      if (loginSession === session.value.id) logout();
+      throw error;
+    }
   };
 
   const logout = () => {
@@ -196,7 +218,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     const currentRefreshToken = refreshTokenValue.value;
-    if (!currentRefreshToken) {
+    if (!backend.auth.refresh || (!currentRefreshToken && !backend.auth.refreshViaCookie)) {
       return Promise.reject(new Error('No refresh token available'));
     }
 
@@ -206,7 +228,7 @@ export const useAuthStore = defineStore('auth', () => {
         throw new Error('Session changed before token refresh');
       }
 
-      const result = await refreshTokenApi(currentRefreshToken);
+      const result = await refreshTokenApi(currentRefreshToken ?? undefined);
       if (currentSession.id !== session.value.id) {
         throw new Error('Session changed during token refresh');
       }
@@ -259,13 +281,13 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     // Discard cached user data written by an older version of the app
-    const cachedVersion = localStorage.getItem(USER_DATA_VERSION_KEY);
+    const cachedVersion = readSession(USER_DATA_VERSION_KEY);
     if (cachedVersion !== null && parseInt(cachedVersion, 10) !== CURRENT_USER_DATA_VERSION) {
       localStorage.removeItem(USER_KEY);
       localStorage.removeItem(USER_DATA_VERSION_KEY);
     }
 
-    const savedUser = localStorage.getItem(USER_KEY);
+    const savedUser = readSession(USER_KEY);
     if (savedUser) {
       try {
         const userInfo = JSON.parse(savedUser);

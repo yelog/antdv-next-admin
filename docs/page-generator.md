@@ -1,9 +1,41 @@
 # 从分页接口生成业务页
 
-在项目根目录运行 `npm run dev`，登录后打开 [页面生成器](http://localhost:3000/examples/generator)。端口有变化时，在当前站点访问 `/examples/generator`。粘贴脱敏的分页响应或 OpenAPI 3 JSON，核对映射并下载配置。CLI 根据配置创建可以直接修改的 Vue 页面、API 和测试。
+有本地 OpenAPI 3 JSON 时，开发者或 AI 编程助手可以直接运行 CLI，无需启动开发服务或登录。只有分页响应样例，或希望在界面中调整字段时，在项目根目录运行 `npm run dev`，登录后打开 [页面生成器](http://localhost:3000/examples/generator)。端口有变化时，在当前站点访问 `/examples/generator`。两种方式共用字段识别、配置校验和源码生成逻辑。
 
 - **已有仓库**　使用 `npm run dev`。原仓库的 `npm run dev:starter` 会隐藏示例中心和生成器，生成的业务页仍可用。
 - **独立项目**　用 `npm create antdv-next-admin@latest my-admin -- --template starter` 创建。也可以在原仓库运行 `npm run create -- ../my-admin --template starter`。进入新目录后运行 `npm ci` 和 `npm run dev`。独立 Starter 仅在开发时展示生成器。默认启用本地 Mock，界面默认中文，可在初始化时加 `--i18n` 开启四语。加 `--no-mock` 时请先[接入真实后端](integration.md)再登录。Minimal 不含生成器。
+
+## 用 CLI 或 AI 助手从 OpenAPI 创建页面
+
+此入口适用于原仓库和用 0.2.0 及以上版本初始化的 Starter、Full。用 0.1.1 创建的项目仍需先用页面下载配置。请在安装依赖后的项目根目录运行以下命令。请只使用脱敏的本地文件。配置和 Mock 可能包含样例数据，检查后再分享终端输出或提交代码。
+
+```bash
+npm run generate:page -- --openapi src/views/examples/generator/orders-openapi.json --path /orders --name order --dry-run
+```
+
+命令会预览只读页面 `/system/order`、查看权限 `system.order.view` 和待创建文件。默认行为与 `--dry-run` 一致。即使 OpenAPI 还包含写接口，也不会自动启用增删改。确认映射正确后，将 `--dry-run` 换成 `--write` 创建文件。
+
+- `--path` 指定静态 GET 路径，可以填写 `/orders` 或样例原路径 `/api/orders`。请求层已有 `/api` 前缀。找不到路径时，CLI 会列出文档内可选的 GET 路径。
+- `--name` 指定路由短名，例如 `order` 或 `sales-order`。默认菜单名使用短名，权限前缀为 `system.<短名>`。
+- 如未自动识别主键，用 `--key sku` 指定必填且唯一的顶层字符串或安全整数。数组默认跳过，嵌套对象按字段展开。
+
+需要修改菜单、权限、查询字段或多语言标签时，用 `--print-config` 获取建议配置。使用 `--silent` 让标准输出只包含 JSON。CLI 不会在这个模式下创建文件。如果使用 shell 的 `>` 保存配置，务必指定一个新文件名，以免覆盖已有配置。
+
+```bash
+npm run --silent generate:page -- --openapi src/views/examples/generator/orders-openapi.json --path /orders --name order --print-config > order.json
+# 编辑 order.json，核对字段、权限和四语标签后，预览并写入
+npm run generate:page -- order.json --dry-run
+npm run generate:page -- order.json --write
+npm run test:unit:run -- tests/unit/order-generated.spec.ts
+npm run type-check
+npm run lint
+```
+
+直接从 OpenAPI 写入和编辑配置后写入二选一。生成后重启开发服务，为验收账号授予 `system.order.view`，访问 `/system/order` 检查列表与状态筛选。使用样例 Mock 时，筛选 `paid` 后只显示 `SO-101`。真实业务要确认请求层成功码、分页字段和权限映射，详见[接入指南](integration.md)。
+
+可将下面的任务交给编程助手。
+
+> 读取本地 src/views/examples/generator/orders-openapi.json，使用项目生成器预览 /orders 接口的只读 order 页面。检查主键、分页起点、跳过的字段、筛选、菜单和权限，先给我展示待创建文件。确认后写入，运行生成的单测、类型检查和 lint。已有文件发生冲突时保留手写代码。
 
 ## 试用订单接口
 
@@ -46,7 +78,7 @@
 
 ## 预览和写入
 
-检查「列表预览」和每份源码后点击「下载配置」。在项目根目录运行以下命令，将文件路径换成下载的配置。也可以直接使用下方自带的[设备别名配置](../src/views/examples/generator/asset-alias.json)试跑完整增删改查。原始响应和 OpenAPI 文件需先在页面中转换成配置。
+检查「列表预览」和每份源码后点击「下载配置」。在项目根目录运行以下命令，将文件路径换成下载的配置。也可以直接使用下方自带的[设备别名配置](../src/views/examples/generator/asset-alias.json)试跑完整增删改查。原始分页响应需先通过页面转换成配置。
 
 ```bash
 npm run generate:page -- src/views/examples/generator/asset-alias.json

@@ -2,7 +2,7 @@
 
 用 Vue 3、TypeScript 和 antdv-next 搭建管理后台。选择精简项目或完整示例，再从分页响应或 OpenAPI 3 JSON 生成可编辑的 Vue 页面、接口、权限、Mock 和测试。
 
-[初始化项目](#快速开始) · [试用订单生成器](docs/page-generator.md) · [对接真实后端](docs/integration.md)
+[初始化项目](#快速开始) · [试用订单生成器](docs/page-generator.md) · [对接真实后端](docs/integration.md) · [AI 业务开发工作流](docs/ai-workflows.md)
 
 [![Vue](https://img.shields.io/badge/Vue-3.5-brightgreen.svg)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-blue.svg)](https://www.typescriptlang.org/)
@@ -80,6 +80,17 @@ npm run dev
 
 本地命令读取当前工作区的源码。建议从干净的检出开始。有关包的构建、离线试用和发布，参见[初始化工具维护指南](docs/create-package.md)。
 
+### 使用后端适配和 AI 工作流
+
+以下命令适用于原仓库，以及通过 `create-antdv-next-admin@0.2.0` 或更新版本创建的 Starter 和 Full。Minimal 不带后端和生成器。
+
+```bash
+npm run doctor
+npm run generate:page -- --openapi src/views/examples/generator/orders-openapi.json --path /orders --name order --dry-run
+```
+
+第一条检查当前环境。第二条从本地 OpenAPI 预览只读订单页，不需要登录。核对 `system.order.view`、主键、分页和筛选后，将 `--dry-run` 改为 `--write` 即可创建文件。用 `--print-config` 可将建议配置交给编程助手调整。[CLI 选项和冲突处理](docs/page-generator.md) · [六类可直接使用的 AI 任务](docs/ai-workflows.md)
+
 ### 直接运行原仓库
 
 原仓库同时维护完整示例和 Starter 构建模式。若需要裁剪源码和依赖，请使用上面的初始化命令。
@@ -135,7 +146,7 @@ npm run lint && npm run format:check && npm run type-check && npm run test:unit:
 
 ## Agent 开发工作流
 
-在仓库内使用编程 Agent 时，可以显式指定 `antdv-next-admin` Skill，从接口文档或示例响应实现业务 CRUD，或局部修改 ProTable 搜索。[业务 Skill](.agents/skills/antdv-next-admin/SKILL.md) · [通用项目约定](AGENTS.md) · [Claude Code 入口](CLAUDE.md)
+在仓库内使用编程 Agent 时，可以指定 `antdv-next-admin` Skill。它按任务加载页面生成、局部修改、后端适配、复杂表单、故障排查或验收指南。[业务 Skill](.agents/skills/antdv-next-admin/SKILL.md) · [通用项目约定](AGENTS.md) · [Claude Code 入口](CLAUDE.md)
 
 - 开发工作流、日志筛选和验收范围。[实施计划](docs/plans/2026-11-22-agent-workflows-and-log-filters.md)
 - 操作日志的自然语言筛选。[日志筛选说明](docs/log-filter-intent.md)
@@ -174,6 +185,7 @@ src/utils/request.ts
 关键目录:
 
 ```text
+src/adapters/             # 默认契约、自定义后端和 ContiNew 网关适配
 src/api/                  # 业务 API 封装
 src/assets/styles/        # 全局样式、主题变量、动画、Tailwind 入口
 src/components/Layout/    # 后台主布局、菜单、顶部栏、Tabs、设置抽屉
@@ -278,6 +290,17 @@ if (hasRole("admin")) {
 
 ## 环境变量与后端接入
 
+开发 Mock 和静态 Demo 使用默认契约。连接自己的服务时，在 `.env.development.local` 关闭 Mock，并设置 `VITE_BACKEND_ADAPTER`。未设置时使用 `default`。后端以业务码 0 表示成功，且令牌在 `data.accessToken` 时，可从 [custom 示例](src/adapters/custom.ts) 开始。使用 `continew` 时需要[同源认证网关](docs/continew.md)。
+
+```bash
+# 选用 custom 后，在本地核对脱敏响应
+npm run doctor -- --sample docs/examples/custom-responses.json
+# 仅在配置好目标后，向当前用户接口发送一次匿名 GET
+npm run doctor -- --probe
+```
+
+详见[适配器选项、开发代理和联调验收](docs/integration.md)。生成页面仍按各自的接口契约转换列表和分页。
+
 开发环境默认启用 Vite Mock 服务:
 
 ```bash
@@ -314,7 +337,7 @@ interface ApiResponse<T> {
 }
 ```
 
-`src/utils/request.ts` 的响应拦截器返回 Axios `response.data` 中的业务响应信封。如果信封提供了 `code`，`200` 表示成功。业务 API 的返回类型应包括调用方使用的信封和内部数据。
+`src/utils/request.ts` 的响应拦截器返回 Axios `response.data` 中的业务响应信封。默认契约以 `200` 为成功码，其他适配器在进入业务处理前按配置转换。业务 API 的返回类型应包括调用方使用的信封和内部数据。
 
 ## Mock 数据
 

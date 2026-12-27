@@ -45,4 +45,15 @@ npm create antdv-next-admin@latest demo -- --template full
 npm create antdv-next-admin@latest -- --help
 ```
 
+## 后端适配和 AI 工作流
+
+从 0.2.0 起，Starter 和 Full 内置后端适配与 AI 开发指南。在新项目目录中执行 `npm ci` 后，可用以下命令检查配置和预览订单页。
+
+```bash
+npm run doctor
+npm run generate:page -- --openapi src/views/examples/generator/orders-openapi.json --path /orders --name order --dry-run
+```
+
+按生成项目中的 `docs/integration.md` 选择适配器，按 `docs/ai-workflows.md` 预览、写入和验收业务页。只有 `--write` 会创建页面文件。`--no-skills` 保留普通文档和 CLI。
+
 [项目源码](https://github.com/yelog/antdv-next-admin) · [问题反馈](https://github.com/yelog/antdv-next-admin/issues) · [MIT License](https://github.com/yelog/antdv-next-admin/blob/main/LICENSE)

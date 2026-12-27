@@ -1,0 +1,19 @@
+{
+  "login": { "code": 0, "msg": "OK", "data": { "accessToken": "example-only", "expiresIn": 3600 } },
+  "user": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "id": "7",
+      "username": "reader",
+      "roles": ["viewer"],
+      "permissions": ["system.user.view", "system.order.view"]
+    }
+  },
+  "dict": { "code": 0, "msg": "OK", "data": [] },
+  "users": {
+    "code": 0,
+    "msg": "OK",
+    "data": { "records": [{ "id": "7", "username": "reader", "status": "active" }], "total": 1 }
+  }
+}

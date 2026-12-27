@@ -2,9 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## 业务页面与搜索工作流
+## AI 辅助业务开发
 
-新增 API 驱动的 CRUD 页面或局部调整 ProTable 搜索时，先读仓库约定和业务 Skill。Skill 包含用户页参考、权限、四语和两套 Mock 的验收步骤。[项目约定](AGENTS.md) · [Antdv Next Admin Skill](.agents/skills/antdv-next-admin/SKILL.md)
+先读[项目约定](AGENTS.md)和 [Antdv Next Admin Skill](.agents/skills/antdv-next-admin/SKILL.md)。根据任务选择新建页面、局部修改、后端接入、复杂表单、故障定位或验收指南。[六类任务示例](docs/ai-workflows.md)提供可以直接使用的请求和验证命令。
 
 ## Project Overview
 

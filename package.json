@@ -8,6 +8,7 @@
     "pack:create": "cd packages/create-antdv-next-admin && npm pack --pack-destination dist",
     "test:create": "node --test tests/build/create-*.test.mjs",
     "dev": "vite",
+    "doctor": "node --experimental-strip-types scripts/doctor.mjs",
     "generate:page": "node --experimental-strip-types scripts/generate-page.mjs",
     "dev:starter": "vite --mode starter",
     "build:starter": "vite build --mode starter",

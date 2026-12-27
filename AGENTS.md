@@ -2,9 +2,9 @@
 
 A Vue 3 + TypeScript + Ant Design Vue admin scaffold with RBAC, theming, i18n (zh-CN/en-US/ja-JP/ko-KR), Tailwind CSS 4, Codemirror 6, and mock APIs.
 
-## 业务页面与搜索工作流
+## AI 辅助业务开发
 
-根据 API 文档或示例响应新增 CRUD 页面，以及单独调整 ProTable 搜索时，先读取仓库 Skill。它记录了请求适配、路由权限、四语、开发与静态 Demo Mock，以及按自身顺序展示的独立搜索示例。[Antdv Next Admin Skill](.agents/skills/antdv-next-admin/SKILL.md)
+新建业务页、修改已有页面或搜索、接入后端、实现联动表单、排查问题或验收时，先读 [Antdv Next Admin Skill](.agents/skills/antdv-next-admin/SKILL.md)，按任务选读对应指南。使用项目已有的生成器和适配器。可直接使用[六类任务示例](docs/ai-workflows.md)。
 
 ## Project Structure
 

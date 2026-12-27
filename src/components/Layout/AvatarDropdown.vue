@@ -24,6 +24,8 @@ import { App } from 'antdv-next';
 import { computed, h } from 'vue';
 import { useRouter } from 'vue-router';
 
+import { backend } from '@/adapters';
+import { logout } from '@/api/auth';
 import { isStarter } from '@/constants/environment';
 import { $t } from '@/locales';
 import { useAuthStore } from '@/stores/auth';
@@ -44,9 +46,16 @@ const handleMenuClick = ({ key }: { key: string }) => {
         content: $t('layout.logoutConfirm'),
         okText: $t('common.confirm'),
         cancelText: $t('common.cancel'),
-        onOk: () => {
-          clearSessionState(currentRouter);
-          currentRouter.push('/login');
+        onOk: async () => {
+          const sessionId = authStore.session.id;
+          try {
+            if (backend.name !== 'default') await logout();
+          } finally {
+            if (authStore.session.id === sessionId) {
+              clearSessionState(currentRouter);
+              await currentRouter.push('/login');
+            }
+          }
         },
       });
       break;

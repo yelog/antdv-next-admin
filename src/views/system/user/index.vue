@@ -156,7 +156,6 @@
 </template>
 
 <script setup lang="ts">
-import type { ApiResponse, PageResult } from '@/types/api';
 import type { Role, User } from '@/types/auth';
 import type {
   ProFormItem,
@@ -173,6 +172,8 @@ import dayjs from 'dayjs';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { backend } from '@/adapters';
+import { getRoleList } from '@/api/role';
 import { createUser, deleteUser, getUserList, updateUser } from '@/api/user';
 import ProFormModal from '@/components/Pro/ProFormModal/index.vue';
 import ProTable from '@/components/Pro/ProTable/index.vue';
@@ -182,7 +183,6 @@ import { $t } from '@/locales';
 import { useAuthStore } from '@/stores/auth';
 import { useLayoutStore } from '@/stores/layout';
 import { exportToCSV } from '@/utils/export';
-import { request } from '@/utils/request';
 
 import { readExportPages } from './transfer';
 import UserImport from './UserImport.vue';
@@ -265,7 +265,9 @@ const roleSelectOptions = computed(() =>
 
 const searchFormItems = computed<ProFormItem[]>(() => [
   { name: 'username', label: $t('user.username'), type: 'input' },
-  { name: 'email', label: $t('user.email'), type: 'input' },
+  ...(backend.users.supportsEmail
+    ? [{ name: 'email', label: $t('user.email'), type: 'input' as const }]
+    : []),
   { name: 'status', label: $t('user.status'), type: 'select', options: statusOptions.value },
 ]);
 
@@ -410,7 +412,10 @@ function createDefaultFormValues(): UserFormValues {
 function getUserFilters(params: ProTableRequestParams) {
   return {
     username: typeof params.username === 'string' ? params.username.trim() || undefined : undefined,
-    email: typeof params.email === 'string' ? params.email.trim() || undefined : undefined,
+    email:
+      backend.users.supportsEmail && typeof params.email === 'string'
+        ? params.email.trim() || undefined
+        : undefined,
     status: params.status === 'active' || params.status === 'inactive' ? params.status : undefined,
   };
 }
@@ -450,10 +455,7 @@ const fetchTableData = async (params: ProTableRequestParams) => {
 
 const fetchRoleOptions = async () => {
   try {
-    const response = await request.get<ApiResponse<PageResult<Role>>>('/roles', {
-      params: { current: 1, pageSize: 200 },
-      skipRedirect: true,
-    });
+    const response = await getRoleList({ current: 1, pageSize: 200 }, { skipRedirect: true });
     if (response.success) roleOptions.value = response.data.list;
   } catch {
     return;

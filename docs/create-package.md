@@ -4,7 +4,7 @@
 
 ## 两种入口
 
-- `npm create antdv-next-admin` 通过 npm 查找同名的 `create-antdv-next-admin` 可执行文件。工具从包内读取模板，在当前目录下默认创建 `my-admin`。指定 `@latest` 可要求 npm 使用最新版本，指定 `@0.1.0` 可复用已发布的特定版本。[npm 初始化命令说明](https://docs.npmjs.com/cli/v10/commands/npm-init/)
+- `npm create antdv-next-admin` 通过 npm 查找同名的 `create-antdv-next-admin` 可执行文件。工具从包内读取模板，在当前目录下默认创建 `my-admin`。指定 `@latest` 可要求 npm 使用最新版本，指定 `@0.2.0` 可复用已发布的特定版本。[npm 初始化命令说明](https://docs.npmjs.com/cli/v10/commands/npm-init/)
 - `npm run create` 从当前检出目录读取模板，交互默认路径为 `../my-admin`。这个入口可用于调试尚未发布的修改，原仓库无需安装依赖。
 
 两种入口共用 `cli.mjs` 和 `project.mjs`。调整参数、模板组合或裁剪规则时，请同时更新包的 README、主仓快速开始和文档站的四语快速上手。
@@ -26,7 +26,7 @@ npm run pack:create
 如需离线试用初始化工具，在仓库根目录执行以下命令。示例中的版本号应与本次产物一致。新项目安装依赖时仍需 npm 缓存或网络连接。
 
 ```bash
-npm exec --yes --offline --package=./packages/create-antdv-next-admin/dist/create-antdv-next-admin-0.1.0.tgz -- create-antdv-next-admin ../my-admin --template starter
+npm exec --yes --offline --package=./packages/create-antdv-next-admin/dist/create-antdv-next-admin-0.2.0.tgz -- create-antdv-next-admin ../my-admin --template starter
 cd ../my-admin
 npm ci
 npm run type-check
@@ -41,7 +41,7 @@ npm run build
 
 ```bash
 npm whoami --registry=https://registry.npmjs.org/
-npm publish ./packages/create-antdv-next-admin/dist/create-antdv-next-admin-0.1.0.tgz --access public --registry=https://registry.npmjs.org/ --dry-run
+npm publish ./packages/create-antdv-next-admin/dist/create-antdv-next-admin-0.2.0.tgz --access public --registry=https://registry.npmjs.org/ --dry-run
 ```
 
 4. 确认要公开发布后，去掉最后的 `--dry-run`，发布同一份已验收的压缩包。请勿在主仓根目录直接运行不带包路径的 `npm publish`。

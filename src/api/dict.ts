@@ -6,6 +6,7 @@ import type {
   DictTypeQueryParams,
 } from "@/types/dict";
 
+import { backend } from "@/adapters";
 import { request } from "@/utils/request";
 
 /**
@@ -58,8 +59,9 @@ export function deleteDictType(id: string): Promise<ApiResponse<void>> {
 /**
  * 获取所有字典数据
  */
-export function getAllDictData(): Promise<ApiResponse<DictData[]>> {
-  return request.get("/dict/data/all");
+export async function getAllDictData(): Promise<ApiResponse<DictData[]>> {
+  const result = await request.get<ApiResponse<unknown>>(backend.dict.path);
+  return { ...result, data: backend.readDict(result.data) };
 }
 
 /**

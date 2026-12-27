@@ -1,15 +1,20 @@
 import type { ApiResponse, PageParams, PageResult } from "@/types/api";
 import type { User } from "@/types/auth";
 
+import { backend } from "@/adapters";
 import { request } from "@/utils/request";
 
 /**
  * Get user list
  */
-export function getUserList(
+export async function getUserList(
   params: PageParams,
 ): Promise<ApiResponse<PageResult<User>>> {
-  return request.get("/users", { params });
+  const query = backend.users.query ?? backend.pageQuery;
+  const result = await request.get<ApiResponse<unknown>>(backend.users.path, {
+    params: query(params),
+  });
+  return { ...result, data: backend.readUsers(result.data, params) };
 }
 
 /**

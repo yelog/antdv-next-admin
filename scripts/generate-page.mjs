@@ -8,16 +8,90 @@ import {
 } from 'node:fs';
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { format } from 'oxfmt';
 
+import {
+  getOpenApiPaths,
+  inferContract,
+  validateContract,
+} from '../src/views/examples/generator/contract.ts';
 import { generateFiles } from '../src/views/examples/generator/generate.ts';
+import { messages } from '../src/views/examples/generator/messages.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const [input, flag, ...extra] = process.argv.slice(2);
-try {
-  if (!input || extra.length || (flag && flag !== '--write'))
-    throw new Error('Usage: npm run generate:page -- <contract.json> [--write]');
-  const spec = JSON.parse(readFileSync(input, 'utf8'));
+const usage = `npm run generate:page -- <contract.json> [--dry-run | --write]
+npm run generate:page -- --openapi <local.json> --path /orders --name order [--key id] [--dry-run | --print-config | --write]
+
+Preview is the default. OpenAPI generates a read-only page.
+Use npm run --silent with --print-config to capture only the suggested JSON contract.
+Use sanitized inputs. Sample values may appear in contracts, previews and mock files.`;
+
+function readJson(path) {
+  const text = readFileSync(path, 'utf8');
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('json');
+  }
+}
+
+function readContract(options, inputs) {
+  if (options.openapi === undefined) {
+    if (
+      inputs.length !== 1 ||
+      options.path !== undefined ||
+      options.name !== undefined ||
+      options.key !== undefined ||
+      options['print-config']
+    )
+      throw new Error(usage);
+    return readJson(inputs[0]);
+  }
+  if (inputs.length || !options.openapi || !options.path || !options.name) throw new Error(usage);
+  const doc = readJson(options.openapi);
+  if (typeof doc?.openapi !== 'string' || !/^3\.\d+\.\d+$/.test(doc.openapi))
+    throw new Error('Expected a local OpenAPI 3 JSON document.');
+  const paths = getOpenApiPaths(doc);
+  if (!paths.length) throw new Error('get');
+  const endpoint = options.path.replace(/^\/api\//, '/');
+  if (!paths.includes(endpoint))
+    throw new Error('Unknown --path. Available GET paths: ' + paths.join(', '));
+  // If the document defines both /orders and /api/orders, honor the exact selection.
+  const route = [options.path, endpoint, '/api' + endpoint]
+    .map((path) => doc.paths[path])
+    .find((item) => item?.get);
+  const spec = inferContract({ ...doc, paths: { [endpoint]: route } }, endpoint, options.name);
+  if (options.key !== undefined) spec.key = options.key;
+  return spec;
+}
+
+async function main() {
+  const { values, positionals, tokens } = parseArgs({
+    allowPositionals: true,
+    tokens: true,
+    options: {
+      openapi: { type: 'string' },
+      path: { type: 'string' },
+      name: { type: 'string' },
+      key: { type: 'string' },
+      'print-config': { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
+      write: { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+  if (values.help) return console.log(usage);
+  const flags = tokens.filter((token) => token.kind === 'option').map((token) => token.name);
+  if (new Set(flags).size !== flags.length) throw new Error('Specify each option once.\n' + usage);
+  if ([values.write, values['dry-run'], values['print-config']].filter(Boolean).length > 1)
+    throw new Error('Choose one of --dry-run, --print-config or --write.');
+
+  const spec = readContract(values, positionals);
+  if (values['print-config']) {
+    validateContract(spec);
+    return console.log(JSON.stringify(spec, null, 2));
+  }
   const files = generateFiles(spec);
   const conflicts = [];
   for (const [path, source] of Object.entries(files)) {
@@ -62,7 +136,7 @@ try {
   );
   for (const [path, content] of Object.entries(files)) {
     console.log('+ ' + path);
-    if (flag !== '--write') {
+    if (!values.write) {
       console.log(content);
       continue;
     }
@@ -70,8 +144,15 @@ try {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content, { flag: 'wx' });
   }
-  if (!flag) console.log('Preview only. Add --write to create files.');
+  if (!values.write) console.log('Preview only. Add --write to create files.');
+}
+
+try {
+  await main();
 } catch (error) {
-  console.error(error.message);
+  const errors = messages['en-US'].errors;
+  console.error(Object.hasOwn(errors, error.message) ? errors[error.message] : error.message);
+  if (error.message === 'key')
+    console.error('Set --key <field> for OpenAPI or edit the contract key.');
   process.exitCode = 1;
 }

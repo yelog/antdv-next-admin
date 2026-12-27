@@ -1,0 +1,45 @@
+{
+  "login": {
+    "code": 0,
+    "msg": "OK",
+    "success": true,
+    "data": {
+      "accessToken": "sample-only",
+      "tokenType": "Bearer",
+      "expiresIn": 900,
+      "refreshExpiresIn": 86400
+    }
+  },
+  "user": {
+    "code": 0,
+    "msg": "OK",
+    "success": true,
+    "data": {
+      "id": "501",
+      "username": "reader",
+      "nickname": "只读用户",
+      "roles": ["reader"],
+      "permissions": ["system:user:list", "system:notice:list"]
+    }
+  },
+  "dict": {
+    "code": 0,
+    "msg": "OK",
+    "success": true,
+    "data": [
+      { "label": "通知", "value": "1" },
+      { "label": "公告", "value": "2" }
+    ]
+  },
+  "users": {
+    "code": 0,
+    "msg": "OK",
+    "success": true,
+    "data": {
+      "list": [
+        { "id": "501", "username": "reader", "nickname": "只读用户", "status": 1, "gender": 0 }
+      ],
+      "total": 1
+    }
+  }
+}
