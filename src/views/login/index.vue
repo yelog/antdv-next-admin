@@ -112,7 +112,7 @@
 <script setup lang="ts">
 import { message } from 'antdv-next';
 import { computed, nextTick, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import logoImg from '@/assets/images/logo.png';
 import { SliderCaptcha } from '@/components/Captcha';
@@ -120,6 +120,7 @@ import LanguageSwitch from '@/components/Layout/LanguageSwitch.vue';
 import ThemeToggle from '@/components/Layout/ThemeToggle.vue';
 import { usesMockData } from '@/constants/environment';
 import { $t } from '@/locales';
+import { resolveLoginRedirect } from '@/router/routeRecovery';
 import { useAuthStore } from '@/stores/auth';
 import { useSettingsStore } from '@/stores/settings';
 import { clearSessionState } from '@/utils/session';
@@ -134,6 +135,7 @@ const demo = usesMockData
     }
   : undefined;
 
+const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const settingsStore = useSettingsStore();
@@ -173,7 +175,7 @@ async function handleSubmit(): Promise<void> {
     clearSessionState(router);
     await authStore.login(formState.username, formState.password);
     message.success($t('login.loginSuccess'));
-    await router.push('/');
+    await router.replace(resolveLoginRedirect(route.query.redirect));
   } catch {
     loginFailed.value = true;
     if (demo) {

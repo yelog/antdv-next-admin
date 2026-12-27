@@ -8,7 +8,7 @@ import { usePermissionStore } from '@/stores/permission';
 import { useTabsStore } from '@/stores/tabs';
 import { resolveLocaleText } from '@/utils/i18n';
 
-import { shouldRecoverDynamicRoute } from './routeRecovery';
+import { isProtectedPage, shouldRecoverDynamicRoute } from './routeRecovery';
 import { basicRoutes, notFoundRoute, staticRoutes } from './routes';
 import { getRouteNamesToRemove } from './utils';
 
@@ -182,8 +182,10 @@ export function setupRouterGuards(router: Router) {
       }
     }
 
-    // Check if route requires authentication
-    const requiresAuth = to.meta.requiresAuth !== false;
+    // A guest's first visit to a declared dynamic page also matches the public 404.
+    const requiresAuth =
+      to.meta.requiresAuth !== false ||
+      (!authStore.token && to.name === 'NotFoundCatchAll' && isProtectedPage(to.path));
 
     if (requiresAuth) {
       // Check if user is logged in
