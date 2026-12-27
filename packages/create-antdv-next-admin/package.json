@@ -1,0 +1,41 @@
+{
+  "name": "create-antdv-next-admin",
+  "version": "0.1.0",
+  "description": "Create a Vue 3, TypeScript and antdv-next admin application",
+  "keywords": [
+    "admin",
+    "antdv-next",
+    "scaffold",
+    "vite",
+    "vue"
+  ],
+  "homepage": "https://github.com/yelog/antdv-next-admin#readme",
+  "bugs": "https://github.com/yelog/antdv-next-admin/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yelog/antdv-next-admin.git",
+    "directory": "packages/create-antdv-next-admin"
+  },
+  "bin": {
+    "create-antdv-next-admin": "bin.mjs"
+  },
+  "files": [
+    "bin.mjs",
+    "cli.mjs",
+    "project.mjs",
+    "dist/template.json"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Orders", "version": "1.0.0" },
+  "paths": {
+    "/api/orders": {
+      "get": {
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "status", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders by customer",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "records": [
+                      {
+                        "id": "SO-101",
+                        "customer": { "name": "Mina" },
+                        "status": "paid",
+                        "amount": 1290.5,
+                        "createdAt": "2026-04-18T12:30:00",
+                        "note": null,
+                        "lines": [{ "sku": "S01" }]
+                      },
+                      {
+                        "id": "SO-102",
+                        "customer": { "name": "Jin" },
+                        "status": "pending",
+                        "amount": 348,
+                        "createdAt": "2026-04-19T10:15:00",
+                        "note": "Gift",
+                        "lines": []
+                      }
+                    ],
+                    "total": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/returns": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Returned orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": { "type": "integer" },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "status"],
+                        "properties": {
+                          "id": { "type": "integer", "example": 81 },
+                          "status": { "type": "string", "enum": ["received", "refunded"] },
+                          "date": { "type": "string", "format": "date", "example": "2026-04-23" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

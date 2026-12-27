@@ -1,6 +1,8 @@
 # Antdv Next Admin
 
-一个基于 Vue 3.5、TypeScript 6、Vite 8 和 antdv-next 的现代化中后台前端脚手架，内置 RBAC 权限、动态路由、主题系统、国际化、Mock 数据、Pro 组件和常见业务示例。
+用 Vue 3、TypeScript 和 antdv-next 搭建管理后台。选择精简项目或完整示例，再从分页响应或 OpenAPI 3 JSON 生成可编辑的 Vue 页面、接口、权限、Mock 和测试。
+
+[初始化项目](#快速开始) · [试用订单生成器](docs/page-generator.md) · [对接真实后端](docs/integration.md)
 
 [![Vue](https://img.shields.io/badge/Vue-3.5-brightgreen.svg)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-blue.svg)](https://www.typescriptlang.org/)
@@ -24,12 +26,68 @@
 
 ## 快速开始
 
-开发和验证使用 Node.js 22.13+（22.x LTS）或更新的 LTS 版本。
+### 创建独立项目
+
+建议使用 Node.js 22.18+ 或更新的 LTS 版本和 npm。在准备存放项目的目录中运行以下命令，按提示选择目录、模板和功能。默认在当前目录下生成 `my-admin`。
+
+```bash
+npm create antdv-next-admin
+```
+
+npm 会调用独立的 [create-antdv-next-admin](packages/create-antdv-next-admin/README.md)。模板随包提供，无需克隆仓库。若当前 npm 源尚无此包，可[从源码创建](#从源码创建)。
+
+也可以跳过交互，直接指定项目目录和模板。将工具参数放在 `--` 后面。
+
+```bash
+npm create antdv-next-admin@latest my-admin -- --template starter
+```
+
+任选上面一种方式。创建完成后，在新项目中安装依赖并启动开发服务。
+
+```bash
+cd my-admin
+npm ci
+npm run dev
+```
+
+目标必须是新目录或空目录。新项目包含独立的 `package.json`、按模板裁剪的 npm 锁文件和 README。已有文件不会被覆盖。
+
+| `--template` | 适用场景 | 默认内容 |
+| --- | --- | --- |
+| `minimal` | 自行设计认证与业务结构 | Vue、Vue Router、antdv-next、极简布局和首页。没有鉴权、Mock 和生成器 |
+| `starter`（默认） | 接入业务接口 | 登录、权限、工作台、组织与系统管理、Pro 组件、开发用页面生成器、本地 Mock 和 AI Skill，界面默认中文 |
+| `full` | 查看完整示例或发布演示 | 全部示例、四语、图表、编辑器、Mock 和 AI Skill。启用 Mock 时保留 `build:demo` |
+
+Starter 可加 `--i18n` 启用中英日韩四语切换、`--charts` 引入 ECharts 和趋势工作台、`--editors` 引入 TipTap、Milkdown 和 CodeMirror。Full 的示例依赖这三项。两种后台模板都可以用 `--no-skills` 去掉 Agent 入口，或用 `--no-mock` 移除 Mock 及依赖并直接[配置真实 API](docs/integration.md)。登录权限、Pro 表格与表单随后台模板一起提供。
+
+```bash
+npm create antdv-next-admin@latest ops -- --template starter --i18n --charts --no-mock
+npm create antdv-next-admin@latest -- --help
+```
+
+在新项目里用 `npm run build` 构建到 `dist/`。默认 Starter 登录后打开 [页面生成器](http://localhost:3000/examples/generator)，点击「试用订单 OpenAPI」，选择 GET 路径，核对主键、分页和查询参数。可以展开嵌套字段、排除字段或只显示数组数量。下载配置后运行 `npm run generate:page -- orders.json` 预览，核对后追加 `--write`。详见[页面生成与验收](docs/page-generator.md)。
+
+### 从源码创建
+
+如果需要使用本地修改或尚未发布的模板，在原仓库根目录运行 `npm run create` 可交互选择，默认目录为 `../my-admin`。原仓库无需安装依赖。也可以直接指定参数。
+
+```bash
+npm run create -- ../my-admin --template starter
+cd ../my-admin
+npm ci
+npm run dev
+```
+
+本地命令读取当前工作区的源码。建议从干净的检出开始。有关包的构建、离线试用和发布，参见[初始化工具维护指南](docs/create-package.md)。
+
+### 直接运行原仓库
+
+原仓库同时维护完整示例和 Starter 构建模式。若需要裁剪源码和依赖，请使用上面的初始化命令。
 
 CI 使用 pnpm 10 和 `pnpm install --frozen-lockfile`。更新依赖时请同步 `package-lock.json` 和 `pnpm-lock.yaml`。当前 `vue-tsc@3.4.1` 依赖 TypeScript 6 的 `typescript/lib/tsc` 入口，升级到 TypeScript 7 前需要先确认 `npm run type-check` 可以正常运行。
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -41,7 +99,7 @@ npm run dev
 | 浏览全部示例，使用页面生成器 | `npm run dev` | `npm run build`，使用真实 API，输出到 `dist/` |
 | 发布独立的静态演示 | 本地使用 `npm run preview` 预览已构建的 Demo | `npm run build:demo`，使用浏览器 Mock，输出到 `dist/` |
 
-从完整版本的「示例中心 → 快速开始 → 页面生成器」粘贴脱敏分页响应或 OpenAPI 3 JSON。核对字段和权限，下载配置即可预览 Vue 页面、API、路由与四语、两套 Mock 和测试。运行下面的命令试用设备别名样例，只有显式添加 `--write` 才会创建文件。
+从完整版本的「示例中心 → 快速开始 → 页面生成器」粘贴脱敏分页响应或 OpenAPI 3 JSON。核对字段和权限，预览 Vue 页面、API、路由与四语、两套 Mock 和测试，再下载配置。运行下面的命令试用设备别名样例，只有显式添加 `--write` 才会创建文件。
 
 ```bash
 npm run generate:page -- src/views/examples/generator/asset-alias.json
@@ -133,7 +191,8 @@ src/views/                # 页面与示例
 mock/data/                # Mock 数据源
 mock/handlers/            # Mock 接口处理器
 src/mock/browser.ts       # 静态 Demo 的浏览器端 Mock
-tests/build/              # 生产构建产物检查
+packages/create-antdv-next-admin/  # 独立 npm 初始化工具及模板
+tests/build/              # 生产构建产物和初始化工具检查
 tests/unit/               # Vitest 单元测试
 tests/e2e/                # Playwright 静态 Demo 回归
 ```
@@ -298,7 +357,8 @@ npm run test:unit:run   # one-shot
 构建和浏览器回归可通过下面的命令运行。Playwright 会构建并启动本地静态 Demo，覆盖两种演示角色登录、用户筛选以及页签缓存。
 
 ```bash
-npm run test:build       # 检查生产登录入口的静态依赖
+npm run test:create      # 仅验证初始化工具，包括通过本地临时 npm 源创建项目
+npm run test:build       # 包含初始化工具回归和生产登录入口检查
 npx playwright install --only-shell chromium
 npm run test:e2e         # 在 Chromium 中运行 Demo 回归
 ```

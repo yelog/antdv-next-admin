@@ -4,6 +4,9 @@
   "type": "module",
   "description": "A modern Vue 3 admin scaffold based on antdv-next",
   "scripts": {
+    "create": "node scripts/create-project.mjs",
+    "pack:create": "cd packages/create-antdv-next-admin && npm pack --pack-destination dist",
+    "test:create": "node --test tests/build/create-*.test.mjs",
     "dev": "vite",
     "generate:page": "node --experimental-strip-types scripts/generate-page.mjs",
     "dev:starter": "vite --mode starter",

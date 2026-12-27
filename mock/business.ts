@@ -1,7 +1,9 @@
 import type AxiosMockAdapter from 'axios-mock-adapter';
 import type { MockOptions, MockRequest } from 'vite-plugin-mock-dev-server';
 
-type RecordData = Record<string, string | boolean | number>;
+import { set } from 'lodash-es';
+
+type RecordData = Record<string, string | boolean | number | null | undefined>;
 export interface BusinessMock {
   endpoint: string;
   key: string;
@@ -15,6 +17,12 @@ export interface BusinessMock {
   edit: string[];
   options?: Record<string, string[]>;
   rows: RecordData[];
+  root?: string;
+  paths?: Record<string, string>;
+  counts?: string[];
+  types?: Record<string, string>;
+  nullable?: string[];
+  optional?: string[];
 }
 
 function reply(data: unknown, code = 200) {
@@ -25,6 +33,25 @@ export function createBusinessMock(spec: BusinessMock) {
   const rows = spec.rows.map((row) => ({ ...row }));
   let nextId = 0;
   const find = (id: string) => rows.findIndex((row) => String(row[spec.key]) === id);
+  // The table and filters use flat keys, but both endpoints return the original wire shape.
+  function toWire(row: RecordData): Record<string, unknown> {
+    const result = {};
+    for (const [key, value] of Object.entries(row)) {
+      if (value === undefined) continue;
+      const path = spec.paths?.[key] ?? key;
+      if (spec.counts?.includes(key)) {
+        // Only lengths are stored. Recreate the wire array without retaining any sample items.
+        if (
+          typeof value === 'number' &&
+          Number.isSafeInteger(value) &&
+          value >= 0 &&
+          value <= 10_000
+        )
+          set(result, path.replace(/\.length$/, ''), new Array<null>(value).fill(null));
+      } else set(result, path, value);
+    }
+    return result;
+  }
   function list(query: Record<string, unknown>) {
     const page = Number(query[spec.page] ?? spec.base);
     const size = Number(query[spec.size] ?? 10);
@@ -36,34 +63,37 @@ export function createBusinessMock(spec: BusinessMock) {
         const value = String(query[param] ?? '').trim();
         return (
           !value ||
-          (spec.exact.includes(field)
-            ? String(row[field]) === value
-            : String(row[field]).toLowerCase().includes(value.toLowerCase()))
+          (row[field] != null &&
+            (spec.exact.includes(field)
+              ? String(row[field]) === value
+              : String(row[field]).toLowerCase().includes(value.toLowerCase())))
         );
       }),
     );
-    return reply({
-      [spec.list]: filtered.slice(start, start + size),
+    const result = {
+      [spec.list]: filtered.slice(start, start + size).map(toWire),
       [spec.total]: filtered.length,
-    });
+    };
+    return spec.root === 'root' ? result : reply(result);
   }
   function save(payload: RecordData, id?: string) {
-    if (
-      !spec.edit.length ||
-      !payload ||
-      spec.edit.some(
-        (k) =>
-          typeof payload[k] !== typeof spec.rows[0][k] ||
-          String(payload[k]).trim() === '' ||
-          (spec.options?.[k] && !spec.options[k].includes(String(payload[k]))),
+    if (!spec.edit.length || !payload) return reply(null, 400);
+    for (const key of spec.edit) {
+      const value = payload[key];
+      if (value === null && spec.nullable?.includes(key)) continue;
+      if (value === undefined && spec.optional?.includes(key)) continue;
+      if (
+        typeof value !== (spec.types?.[key] ?? typeof spec.rows[0][key]) ||
+        !String(value).trim() ||
+        (spec.options?.[key] && !spec.options[key].includes(String(value)))
       )
-    )
-      return reply(null, 400);
+        return reply(null, 400);
+    }
     const data = Object.fromEntries(spec.edit.map((key) => [key, payload[key]]));
     if (id !== undefined) {
       const index = find(id);
       if (index < 0) return reply(null, 404);
-      return reply(Object.assign(rows[index], data));
+      return reply(toWire(Object.assign(rows[index], data)));
     }
     do {
       nextId++;
@@ -73,7 +103,7 @@ export function createBusinessMock(spec: BusinessMock) {
       [spec.key]: typeof spec.rows[0][spec.key] === 'number' ? nextId : String(nextId),
     };
     rows.unshift(row);
-    return reply(row);
+    return reply(toWire(row));
   }
   function remove(id: string) {
     const index = find(id);

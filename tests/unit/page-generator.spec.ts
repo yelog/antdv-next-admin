@@ -1,4 +1,5 @@
 import type { BusinessMock } from '../../mock/business';
+import type { Contract } from '@/views/examples/generator/contract';
 
 import { create } from 'axios';
 import AxiosMockAdapter from 'axios-mock-adapter';
@@ -14,8 +15,8 @@ import {
   registerBrowserBusiness,
 } from '../../mock/business';
 
-function generatedMock(): BusinessMock {
-  const source = generateFiles(sample)['mock/modules/asset-alias.ts'];
+function generatedMock(contract: Contract = sample): BusinessMock {
+  const source = generateFiles(contract)['mock/modules/' + contract.slug + '.ts'];
   return JSON.parse(source.slice('export default '.length, source.lastIndexOf(';')));
 }
 
@@ -84,6 +85,93 @@ describe('reviewable business page generator', () => {
     expect(read().rows).toEqual([{ id: 1, state: 'active' }]);
     items.$ref = 'https://example.invalid/schema';
     expect(read).toThrow('ref');
+  });
+
+  it('maps nested root pages through the generated API and both Mock adapters', async () => {
+    const records = [
+      {
+        id: 1,
+        owner: { name: 'Mina', team: { code: 'alpha' } },
+        amount: null,
+        status: 0,
+        active: false,
+      },
+      { id: 2, amount: 24, active: true },
+    ];
+    const spec = inferContract({ content: records, totalElements: 2 }, '/orders', 'orders');
+    const field = (name: string) => spec.fields.find((f) => f.name === name)!;
+    field('owner_name').filter = 'customer';
+    field('amount').edit = true;
+    field('status').options = ['0', '1'];
+    field('status').edit = true;
+    field('active').edit = true;
+    spec.writes = true;
+    const files = generateFiles(spec);
+    const api = files['src/api/orders.ts'];
+    expect(api).toContain('amount: number | null');
+    expect(api).toContain('status?: number');
+    expect(api).toContain('owner_team_code: item.owner?.team?.code');
+    expect(api).toContain('data: result.content.map(mapRow)');
+    expect(api).toContain('total: result.totalElements');
+    expect(api).toContain('page: (params.current ?? 1) - 1');
+    expect(api).toContain('customer: params.owner_name');
+    expect(files['src/views/system/orders/index.vue']).toContain("valueType: 'money'");
+    expect(files['src/views/system/orders/index.vue']).toContain('"value": 0');
+    expect(files['tests/unit/orders-generated.spec.ts']).toContain('await saveRow(payload, id)');
+    const config = generatedMock(spec);
+    const mock = createBusinessMock(config);
+    expect(mock.list({ page: 1, size: 1 })).toEqual({ content: [records[1]], totalElements: 2 });
+    const routes = devBusinessRoutes(config);
+    expect(routes).toHaveLength(4);
+    const client = create({ baseURL: '/api' });
+    registerBrowserBusiness(new AxiosMockAdapter(client, { onNoMatch: 'throwException' }), config);
+    const result = await client.get('/orders?customer=min');
+    expect(result.data).toEqual({ content: [records[0]], totalElements: 1 });
+    const updated = await client.put('/orders/1', { amount: 0, active: false });
+    expect(updated.data.data).toEqual({ id: 1, owner: records[0].owner, amount: 0, active: false });
+    expect(mock.save({ amount: null, status: 0, active: false }).success).toBe(true);
+    expect(mock.save({ amount: 1, status: 1, active: true }).success).toBe(true);
+    expect(mock.save({ amount: 1, status: 2, active: true }).success).toBe(false);
+    expect(mock.save({ amount: '10', active: true }).success).toBe(false);
+    expect(mock.save({ active: true }).success).toBe(false);
+  });
+
+  it('generates column renderers, select options and date controls without exposing sample rows in no-mock mode', () => {
+    const spec = inferContract(
+      {
+        data: {
+          items: [
+            {
+              id: 'private-value',
+              day: '2026-05-11',
+              status: 'active',
+              photo: 'test.png',
+              createdAt: '2026-05-11T12:30:01Z',
+            },
+          ],
+          count: 1,
+        },
+      },
+      '/assets',
+      'assets',
+    );
+    for (const f of spec.fields) {
+      if (f.name === 'status') f.dict = 'user_status';
+      if (f.name !== 'id') f.filter = f.name;
+    }
+    const files = generateFiles(spec, { mock: false });
+    expect(Object.keys(files)).toHaveLength(4);
+    expect(Object.keys(files).some((name) => name.startsWith('mock/'))).toBe(false);
+    expect(Object.values(files).join('')).not.toMatch(/private-value|mock\/business|mock\/modules/);
+    const view = files['src/views/system/assets/index.vue'];
+    for (const kind of ['date', 'dateTime', 'image', 'tag'])
+      expect(view).toContain(`valueType: '${kind}'`);
+    expect(view).toContain("dict.getDictOptions('user_status')");
+    expect(view).toContain("type: 'datePicker'");
+    expect(view).toContain('options: statusOptions.value');
+    expect(files['tests/unit/assets-generated.spec.ts']).toContain(
+      "toHaveBeenLastCalledWith('/assets'",
+    );
   });
 
   it('rejects unsafe paths, ambiguous parameters, missing translations and inconsistent rows', () => {

@@ -1,67 +1,82 @@
 # 从分页接口生成业务页
 
-运行 `npm run dev`，登录后打开「示例中心 → 快速开始 → 页面生成器」或 `/examples/generator`。它把一份本地样例转换成能直接修改的 Vue 和 TypeScript 源码。生成器界面只在完整版本中提供，生成的业务模块可以同时运行在 Starter 和完整版本。
+在项目根目录运行 `npm run dev`，登录后打开 [页面生成器](http://localhost:3000/examples/generator)。端口有变化时，在当前站点访问 `/examples/generator`。粘贴脱敏的分页响应或 OpenAPI 3 JSON，核对映射并下载配置。CLI 根据配置创建可以直接修改的 Vue 页面、API 和测试。
 
-## 先试设备别名
+- **已有仓库**　使用 `npm run dev`。原仓库的 `npm run dev:starter` 会隐藏示例中心和生成器，生成的业务页仍可用。
+- **独立项目**　用 `npm create antdv-next-admin@latest my-admin -- --template starter` 创建。也可以在原仓库运行 `npm run create -- ../my-admin --template starter`。进入新目录后运行 `npm ci` 和 `npm run dev`。独立 Starter 仅在开发时展示生成器。默认启用本地 Mock，界面默认中文，可在初始化时加 `--i18n` 开启四语。加 `--no-mock` 时请先[接入真实后端](integration.md)再登录。Minimal 不含生成器。
 
-仓库已附带[脱敏配置](../src/views/examples/generator/asset-alias.json)。在仓库根目录运行第一条命令检查路由、权限、请求、文件名和代码。需要在当前项目实际创建示例业务时再运行第二条。
+## 试用订单接口
+
+点击「试用订单 OpenAPI」，页面会载入[本地样例](../src/views/examples/generator/orders-openapi.json)。可以在「选择 GET 路径」中切换接口，再点「识别字段」。每次重新识别都会重置映射并回到只读模式。
+
+| GET 路径 | 分页与字段 | 预期结果 |
+| --- | --- | --- |
+| `/orders` | `page=1&size=20`，列表在 `data.records`，总数在 `data.total` | `customer.name` 映射为 `customer_name`，`amount` 显示金额，`note` 可为空，勾选「仅显示数组数量」后可看到 `lines_count` 分别为 1 和 0 |
+| `/returns` | 列表和总数位于根对象的 `rows`、`total` | 从 schema 提取状态枚举和日期格式。切换接口后按需修改路由名、菜单名和权限前缀 |
+
+也可以直接粘贴一份响应。下面的样例使用从 0 开始的页码。
+
+```json
+{
+  "page": 0,
+  "size": 20,
+  "rows": [
+    { "id": 1, "buyer": { "name": "A" }, "amount": 120, "note": null },
+    { "id": 2, "buyer": { "name": "B" }, "amount": 90 }
+  ],
+  "total": 2
+}
+```
+
+**只使用脱敏数据。** 解析在浏览器本地进行。纳入的样例值会保存在下载的 JSON 中。启用 Mock 时，样例还会出现在源码预览、命令行输出和 Mock 中。发布静态 Demo 后，访客也能读取这些数据。
+
+## 核对字段和权限
+
+1. **接口和分页**　路由名用小写字母开头，可含数字和短横线。接口路径填写 `/orders`，省略请求层已有的 `/api`。检查响应层级、列表、筛选后的记录总数、页码和每页条数参数。起始页可选 0 或 1，每页默认条数为 1 至 1000。接口返回的当前页不一定是起始页。
+2. **主键和字段**　主键必须是稳定、唯一、非空的顶层字符串或安全整数，不能缺省。取消字段名前的勾选会从下载配置和样例行中剔除该字段。关闭「显示」只隐藏列，字段仍可参与搜索或编辑。按「编辑语言」核对中、英、日、韩四套菜单和字段名。生成器会建议使用简短的字段描述或原始路径，翻译需要自行核对。
+3. **展示与搜索**　可选择日期、日期时间、金额或图片等展示方式。字符串和数字可以配置逗号分隔的枚举，或选择字典编码，例如 `order_status`。确认字典值与接口数据一致。查询参数留空即不搜索，填入 `q` 可将页面的 `name` 映射为接口的 `q`。OpenAPI 中同名的查询参数会自动带入，仍需复核。
+4. **权限与写入**　默认只读，路由使用 `<权限前缀>.view`。只有后端支持集合路径的 POST、记录路径的 PUT 和 DELETE，且权限分别对应 `.create`、`.edit`、`.delete` 时，才勾选写入并选定可编辑字段。仅提交选中的顶层非主键标量，嵌套字段只读。可空字段清空后提交 `null`，仅可缺省的字段清空后省略，其余字段必填。每次操作都需服务端校验权限。
+
+### 识别范围
+
+- 响应根对象或 `data` 内需要至少一条对象记录和非负整数总数。常见组合包括 `items/count`、`records/total`、`rows/total`、`content/totalElements`。最后一组默认建议从第 0 页开始。
+- 字段支持字符串、有限数字、布尔值、`null` 和缺失值。嵌套对象可展开至六段路径，数组、空对象、超深结构和类型冲突的字段会列入跳过清单。字段名以英文字母开头，只含字母、数字和下划线，不能使用对象原型属性名。
+- 数组默认跳过。勾选「仅显示数组数量」后，生成页读取 `lines.length` 等长度，数量列只读且不能筛选。空数组显示 0，缺失或为 `null` 时显示空值。配置只保存长度，Mock 以相同数量的 `null` 占位。单个样例数组超过 10,000 项时不能启用数量列。
+- OpenAPI 读取静态 GET 路径的 200 响应中 `application/json` 的 `example` 或简单 `schema`。支持文档内的 `schemas`、`responses` 和 `parameters` 引用，可提取枚举、格式、描述及可空信息。外部引用、组合 schema、路径变量、数组编辑、部分写入和自定义业务动作需要手工适配。
+
+## 预览和写入
+
+检查「列表预览」和每份源码后点击「下载配置」。在项目根目录运行以下命令，将文件路径换成下载的配置。也可以直接使用下方自带的[设备别名配置](../src/views/examples/generator/asset-alias.json)试跑完整增删改查。原始响应和 OpenAPI 文件需先在页面中转换成配置。
 
 ```bash
 npm run generate:page -- src/views/examples/generator/asset-alias.json
 npm run generate:page -- src/views/examples/generator/asset-alias.json --write
 ```
 
-CLI 使用项目现有的 Node.js 22.13+ 和 oxfmt。遇到已有文件会列出相同文件或首个差异行并停止，重复的业务 Mock 路径也会被拒绝。已有页面需要局部修改时，直接编辑对应源码。生成器不合并旧代码，也没有强制覆盖选项。
+第一条只预览，第二条创建文件。CLI 使用项目内的 oxfmt，建议使用 Node.js 22.18+ 或更新的 LTS 版本。遇到已有文件时会报告相同内容或首处差异并停止，也会检查已有业务 Mock 的接口路径冲突。后续改动直接编辑源码，CLI 不会覆盖或合并现有文件。
 
-| 新文件 | 用途 |
+| 设备别名示例的输出 | 用途 |
 | --- | --- |
-| `src/views/system/asset-alias/index.vue` | ProTable 搜索、分页、表单与操作权限 |
-| `src/views/system/asset-alias/module.ts` | 注册懒加载路由、查看权限和四种语言的标题、字段名 |
-| `src/api/asset-alias.ts` | 请求类型、分页转换、查询参数和已确认的写入 |
-| `mock/modules/asset-alias.ts` | 两种 Mock 共用的映射、枚举与种子数据 |
-| `mock/handlers/asset-alias.mock.ts` | 开发服务器端点 |
-| `tests/unit/asset-alias-generated.spec.ts` | 基本分页与越界空页验证 |
+| `src/views/system/asset-alias/index.vue` | ProTable、搜索、分页，以及已确认的表单和按钮权限 |
+| `src/views/system/asset-alias/module.ts` | 注册懒加载路由、查看权限和四语文案 |
+| `src/api/asset-alias.ts` | 行类型、分页与字段转换、读写请求 |
+| `tests/unit/asset-alias-generated.spec.ts` | 验证分页、筛选参数和启用的写入请求 |
+| `mock/modules/asset-alias.ts` | 启用 Mock 时生成，保存映射和种子数据 |
+| `mock/handlers/asset-alias.mock.ts` | 启用 Mock 时生成，注册开发端点 |
 
-[业务路由](../src/router/modules.ts)和[静态 Demo](../src/mock/browser.ts)会发现新增模块。开发服务已启动时，生成后重启一次，确认新 Mock 已加载。移除未使用的样例时，先核对这六个文件中是否已有自己的改动或其他引用。
+[业务路由](../src/router/modules.ts)会自动发现新增模块。启用 Mock 时共生成六个文件，重启开发服务加载新端点。以 `--no-mock` 初始化的项目只生成前四个文件，通过 Vitest 模拟请求层验证 API 映射，单元测试不会连接真实服务。
 
-## 换成自己的接口
+## 验收设备别名示例
 
-1. 仅粘贴脱敏数据。解析在浏览器本地完成。样例行会进入下载的 JSON、预览源码、命令行输出和 Mock，发布静态 Demo 后任何访问者都可以读取它们。
-2. 路由名填写小写英文、数字与连字符，例如 `asset-alias`。接口路径填写 `/asset-aliases`，公共前缀 `/api` 由请求层添加。粘贴分页响应或 OpenAPI 3 JSON，点击「识别字段」。重新识别会清除原有映射并回到只读模式。
-3. 核对 `data` 内的列表、筛选后总数、稳定主键、起始页、每页条数和请求参数名。示例将 `current/pageSize` 转成 `page/limit`，把 `data.items/count` 转回表格结果。总数必须是筛选后全部匹配行数。
-4. 在「编辑语言」下拉框切换中、英、日、韩四种语言，分别填写菜单和字段名。初始值沿用原始字段名。每个查询参数留空即不搜索，填入 `q` 可把前端的 `name` 映射到后端的 `q`。字符串枚举用逗号分隔，示例的 `active,inactive` 会生成下拉选项和精确匹配。普通文本的 Mock 搜索忽略大小写。
-5. 确认 `<权限前缀>.view`。只有后端同时支持集合路径上的 POST、记录路径上的 PUT 和 DELETE 时才勾选写入，并选出可编辑字段。生成页仅提交这些字段，默认必填，主键由后端产生。确认 `.create`、`.edit`、`.delete` 与真实权限一致。服务端需要独立校验每次访问。
-6. 检查列表预览和六份源码，下载配置。将命令中的示例文件名换成下载的 JSON 路径，先预览再写入。接真实后端请继续阅读[接入指南](integration.md)。
-
-以下响应可以直接粘贴，首次识别后请确认主键为 `id`、列表为 `items`、总数为 `count`。
-
-```json
-{
-  "code": 200,
-  "success": true,
-  "message": "OK",
-  "data": {
-    "items": [{ "id": "a03", "name": "gamma", "state": "active" }],
-    "count": 3
-  }
-}
-```
-
-**输入边界**　支持 `data` 下的扁平记录数组与数值总数，样例至少一行，各行字段名和类型要一致。字段值仅支持字符串、有限数字、布尔值。主键为唯一且非空的字符串或数字。OpenAPI 读取指定路径 GET 的 200 响应中 `application/json` 的 `example` 或简单 `schema`，支持文档内的 schemas 和 responses 引用。分页和写入约定需人工确认。嵌套对象、可空字段、远程引用、组合 schema、部分写入或自定义业务动作请按[业务 Skill](../.agents/skills/antdv-next-admin/SKILL.md)适配。
-
-## 验收生成结果
+写入上面的设备别名配置后运行以下命令。其他业务请替换测试文件和页面地址。
 
 ```bash
-npm run test:unit:run -- tests/unit/asset-alias-generated.spec.ts tests/unit/page-generator.spec.ts
+npm run test:unit:run -- tests/unit/asset-alias-generated.spec.ts
 npm run type-check
 npm run lint
 npm run dev
 ```
 
-打开 `/system/asset-alias`。再运行 `npm run build:demo && npm run preview` 在静态 Demo 重复检查。部署前注意 `build:demo` 与完整生产构建共用 `dist/`。
+使用管理员打开 `/system/asset-alias`。本地 Mock 每页两条，筛选 `active` 后总数为 3，第二页只有 `gamma`，按名称搜索 `zero-match` 后总数为 0。重置后创建 `epsilon`、改为 `inactive` 再删除，每步重新查询确认。仅授予 `system.assetAlias.view` 的测试账号应能访问列表且看不到写入按钮。内置普通账号没有该业务权限。
 
-- 每页两条，筛选 `active` 后总数为 3。第二页只显示 `gamma`。名称输入 `zero-match` 时总数为 0。
-- 重置，创建 `epsilon`，修改为 `inactive` 再删除，每次重新查询确认。只读测试身份仅授予 `system.assetAlias.view`，可访问列表，且没有创建、编辑、删除入口。内置普通账号没有该业务的读取权限。
-- 在四种语言下核对菜单、列名和表单。运行 `npm run test:e2e` 时，Demo 会对没有匹配 Mock 的 API 返回明确的错误。
-
-如果只调整现有搜索项，参考[独立配置搜索](../.agents/skills/antdv-next-admin/SKILL.md#独立配置搜索)和[用户管理](../src/views/system/user/index.vue)中的 `searchFormItems`、`getUserFilters` 与 `describeFilters`，避免重建页面。
+原仓库也可运行 `npm run build:demo && npm run preview`，在静态 Demo 中重复检查。独立 Starter 不含静态 Demo。按项目启用的语言核对菜单、表头和表单。接入真实接口后，另行验证授权、筛选总数、写入失败和重试。

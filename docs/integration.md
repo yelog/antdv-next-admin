@@ -1,6 +1,8 @@
 # 从 Starter 接入真实后端
 
-要开始业务项目，先运行 `npm run dev:starter`。本地默认用开发 Mock，保留登录、工作台、组织权限、系统管理和新增的业务模块。Starter 和完整版本共用页面源码，构建时排除示例页和关于页，也不再提供对应的菜单、快捷入口和示例通知。
+通过 `npm create antdv-next-admin@latest my-admin -- --template starter` 创建**独立项目**。如需使用本地源码，可在原仓库运行 `npm run create -- ../my-admin --template starter`。进入新目录后运行 `npm ci` 和 `npm run dev`。开发配置写入 `.env.development.local`，使用 `npm run build` 构建到 `dist/`，用 `npm run preview` 预览。默认方式可用 Mock 先登录并试用开发版生成器。选择 `--no-mock` 后需要先接入认证和业务接口。
+
+以下运行模式适用于**原仓库**。运行 `npm run dev:starter` 可使用共享源码的 Starter 模式。本地默认用开发 Mock，保留登录、工作台、组织权限、系统管理和新增的业务模块。Starter 和完整版本共用页面源码，构建时排除示例页和关于页，也不再提供对应的菜单、快捷入口和示例通知。
 
 | 用途 | 命令 | 数据来源与输出 |
 | --- | --- | --- |
@@ -14,7 +16,7 @@
 
 ## 第一步，切换到真实 API
 
-例如本地后端或网关提供 `http://127.0.0.1:8080/api/users`。将以下内容加入项目根目录的 `.env.starter.local`，然后重启开发服务。使用完整开发版时改用 `.env.development.local`。
+例如本地后端或网关提供 `http://127.0.0.1:8080/api/users`。独立项目和原仓库完整开发版将以下内容写入 `.env.development.local`，原仓库的 `dev:starter` 模式使用 `.env.starter.local`。保存后重启开发服务。
 
 ```dotenv
 VITE_USE_MOCK=false
@@ -75,4 +77,4 @@ export function listUsers(
 
 ## 第三步，检查发布产物
 
-运行 `npm run test:build` 验证登录入口大小、Starter 路由裁剪和 Mock 开关。执行 `npm run build:starter` 后，将 `dist-starter/` 挂到站点根目录。为 `/api` 配置后端转发，其他业务地址回退到 `index.html`。最后直接刷新 `/organization/user`，复核权限、筛选和真实接口请求。
+独立项目运行 `npm run type-check`、`npm run lint`、`npm run test:unit:run` 和 `npm run build`，发布 `dist/`。原仓库可运行 `npm run test:build` 验证登录入口、Starter 路由和 Mock 开关，再运行 `npm run build:starter`，发布 `dist-starter/`。为 `/api` 配置后端转发，其他业务地址回退到 `index.html`。最后直接刷新 `/organization/user`，复核权限、筛选和真实接口请求。
